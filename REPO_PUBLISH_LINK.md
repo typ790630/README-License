@@ -1,12 +1,12 @@
 # 仓库发布与链接（请按此生成远程链接）
 
-本项目当前已完成本地提交，但尚未配置远程仓库地址（remote）。
+本项目当前已完成本地提交，并已配置远程仓库地址（origin）。
 
 ## 1) 你创建远程仓库后，把链接填到这里
 
 - 远程仓库平台：GitHub / Gitee / GitLab（任选）
 - 远程仓库地址（HTTPS 或 SSH）：
-  - origin = `<在此粘贴你的仓库URL>`
+  - origin = `https://github.com/typ790630/README-License.git`
 
 ## 2) 推送命令（任意终端）
 
@@ -32,7 +32,7 @@ git push -u origin master
 
 ## 3) 推送完成后你会得到的链接
 
-- 仓库主页：`<你的仓库URL>`
+- 仓库主页：`https://github.com/typ790630/README-License`
 - 文档入口建议：
   - `开发文档与功能说明.md`
   - `ARCHITECTURE.md`
