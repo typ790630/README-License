@@ -8,19 +8,25 @@
 - 远程仓库地址（HTTPS 或 SSH）：
   - origin = `<在此粘贴你的仓库URL>`
 
-## 2) 推送命令（Windows PowerShell）
+## 2) 推送命令（任意终端）
 
 在项目根目录执行：
 
 ```bash
 git remote add origin <你的仓库URL>
-git push -u origin master
+git push -u origin main
 ```
 
 如果你已经加过 origin：
 
 ```bash
 git remote set-url origin <你的仓库URL>
+git push -u origin main
+```
+
+如果你的远程默认分支是 master（少数旧仓库）：
+
+```bash
 git push -u origin master
 ```
 
@@ -30,4 +36,3 @@ git push -u origin master
 - 文档入口建议：
   - `开发文档与功能说明.md`
   - `ARCHITECTURE.md`
-
