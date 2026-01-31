@@ -1,0 +1,31 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "version": { "type": "string" },
+    "enabled": { "type": "boolean" },
+    "mode": { "enum": ["shadow", "canary", "full"] },
+    "regime": {
+      "type": "object",
+      "properties": {
+        "lookback": { "type": "integer", "minimum": 10 },
+        "update_interval_ms": { "type": "integer", "minimum": 1000 }
+      }
+    },
+    "orchestrator": {
+      "type": "object",
+      "properties": {
+        "cooldown_ms": { "type": "integer", "minimum": 0 },
+        "default_strategy": { "type": "string" }
+      }
+    },
+    "risk": {
+      "type": "object",
+      "properties": {
+        "max_drawdown_limit": { "type": "number", "minimum": 0, "maximum": 1 },
+        "leverage_cap": { "type": "number", "minimum": 1 }
+      }
+    }
+  },
+  "required": ["version", "enabled", "mode"]
+}

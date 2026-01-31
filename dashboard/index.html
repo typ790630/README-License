@@ -1,0 +1,6303 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>我们的版本 · 實盤量化系統</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='0.9em' font-size='90'%3E%F0%9F%A6%85%3C/text%3E%3C/svg%3E">
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg: #070a10;
+      --bg-2: #0b111c;
+      --panel: #0e1624;
+      --panel-2: #0b1220;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-2: rgba(255, 255, 255, 0.07);
+      --text: rgba(255, 255, 255, 0.90);
+      --muted: rgba(255, 255, 255, 0.62);
+      --muted-2: rgba(255, 255, 255, 0.50);
+      --accent: #3b82f6;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --radius: 10px;
+      --radius-sm: 8px;
+      --gap: 10px;
+      --shadow: 0 18px 70px rgba(0, 0, 0, 0.55);
+      --sidebar-w: 264px;
+    }
+
+    body {
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px),
+        radial-gradient(circle at 24% 16%, rgba(59,130,246,0.18) 0%, rgba(0,0,0,0) 42%),
+        radial-gradient(circle at 76% 18%, rgba(34,197,94,0.12) 0%, rgba(0,0,0,0) 46%);
+      background-size: 44px 44px, 44px 44px, auto, auto;
+      color: var(--text);
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    .container {
+      max-width: none;
+      width: 100%;
+      margin: 0 auto;
+      padding: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px 10px;
+    }
+
+    .app-title {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .app-title-main {
+      font-size: 1.7em;
+      font-weight: 820;
+      letter-spacing: 0.2px;
+      color: rgba(255,255,255,0.92);
+      line-height: 1.05;
+    }
+
+    .app-title-sub {
+      font-size: 0.88em;
+      color: rgba(255,255,255,0.55);
+      letter-spacing: 0.18px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .app-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .icon-pill,
+    .lang-pill {
+      height: 34px;
+      min-width: 34px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.10);
+      background: rgba(0,0,0,0.22);
+      color: rgba(255,255,255,0.88);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.06s ease;
+    }
+
+    .icon-pill:hover,
+    .lang-pill:hover {
+      background: rgba(255,255,255,0.06);
+      border-color: rgba(255,255,255,0.16);
+    }
+
+    .status-pill {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(34,197,94,0.35);
+      background: rgba(34,197,94,0.10);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: rgba(255,255,255,0.86);
+      font-size: 0.9em;
+      letter-spacing: 0.25px;
+    }
+
+    .status-pill.offline {
+      border-color: rgba(239,68,68,0.40);
+      background: rgba(239,68,68,0.12);
+    }
+
+    .online-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(34,197,94,0.95);
+      box-shadow: 0 0 0 4px rgba(34,197,94,0.12);
+      animation: pulseDot 1.6s ease-in-out infinite;
+    }
+
+    .status-pill.offline .online-dot {
+      background: rgba(239,68,68,0.95);
+      box-shadow: 0 0 0 4px rgba(239,68,68,0.14);
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 0.95; }
+      50% { transform: scale(1.12); opacity: 1; }
+    }
+
+    .app-banner {
+      margin: 0 16px 12px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,0.10);
+      background:
+        radial-gradient(circle at 10% 30%, rgba(59,130,246,0.22) 0%, rgba(0,0,0,0) 50%),
+        radial-gradient(circle at 88% 20%, rgba(34,197,94,0.16) 0%, rgba(0,0,0,0) 52%),
+        rgba(0,0,0,0.22);
+      box-shadow: 0 16px 60px rgba(0,0,0,0.55);
+      padding: 14px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .banner-title {
+      font-weight: 760;
+      color: rgba(255,255,255,0.90);
+      letter-spacing: 0.2px;
+    }
+
+    .banner-sub {
+      margin-top: 4px;
+      font-size: 0.9em;
+      color: rgba(255,255,255,0.60);
+    }
+
+    .banner-right {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: flex-end;
+      color: rgba(255,255,255,0.62);
+      font-size: 0.9em;
+    }
+
+    .banner-meta {
+      color: rgba(255,255,255,0.52);
+      font-size: 0.86em;
+    }
+
+    .content {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .pages {
+      height: 100%;
+      overflow-y: auto;
+      padding: 0 16px calc(92px + env(safe-area-inset-bottom));
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      background: rgba(0,0,0,0.72);
+      border-top: 1px solid rgba(255,255,255,0.10);
+      backdrop-filter: blur(12px);
+      z-index: 60;
+    }
+
+    .shell {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+      height: 100%;
+    }
+
+    .sidebar {
+      background: linear-gradient(180deg, rgba(11,17,28,0.96) 0%, rgba(11,17,28,0.88) 100%);
+      border-right: 1px solid var(--border-2);
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 0;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 10px 10px 6px;
+      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(0,0,0,0.22);
+      border-radius: var(--radius);
+    }
+
+    .brand-name {
+      font-size: 1.06em;
+      font-weight: 760;
+      letter-spacing: 0.2px;
+      color: rgba(255,255,255,0.92);
+    }
+
+    .brand-sub {
+      font-size: 0.86em;
+      color: rgba(255,255,255,0.62);
+      letter-spacing: 0.25px;
+      text-transform: uppercase;
+    }
+
+    .sidebar-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      padding: 0 2px;
+    }
+
+    .sidebar-meta {
+      margin-top: auto;
+      padding: 10px 10px 10px;
+      border-radius: var(--radius);
+      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(0,0,0,0.16);
+      color: rgba(255,255,255,0.70);
+      font-size: 0.9em;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .toggle {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      font-size: 0.92em;
+      color: var(--muted);
+      user-select: none;
+      padding: 2px 2px 0;
+    }
+
+    .nav {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 0 2px;
+    }
+
+    .workspace {
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-2);
+      background: rgba(0,0,0,0.22);
+      backdrop-filter: blur(10px);
+    }
+
+    .topbar-left {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .topbar-title {
+      font-weight: 720;
+      letter-spacing: 0.2px;
+      color: rgba(255,255,255,0.92);
+      white-space: nowrap;
+    }
+
+    .topbar-chips {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .chip {
+      border: 1px solid rgba(255,255,255,0.10);
+      background: rgba(14,22,36,0.72);
+      border-radius: 999px;
+      padding: 6px 10px;
+      display: inline-flex;
+      align-items: baseline;
+      gap: 8px;
+      color: rgba(255,255,255,0.72);
+      font-size: 0.88em;
+      white-space: nowrap;
+    }
+
+    .chip strong {
+      color: rgba(255,255,255,0.92);
+      font-weight: 740;
+    }
+
+    .layout {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      gap: var(--gap);
+      padding: 12px;
+    }
+
+    .main {
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .drawer {
+      position: fixed;
+      right: 12px;
+      top: 72px;
+      bottom: calc(86px + env(safe-area-inset-bottom));
+      width: min(420px, calc(100vw - 24px));
+      min-width: 0;
+      background: rgba(11, 17, 28, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      border-radius: var(--radius);
+      box-shadow: 0 18px 70px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      z-index: 80;
+      opacity: 0;
+      transform: translateX(10px);
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    body.drawer-open .drawer {
+      opacity: 1;
+      transform: translateX(0);
+      pointer-events: auto;
+    }
+
+    .drawer-header {
+      padding: 12px 12px 10px;
+      border-bottom: 1px solid var(--border-2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .drawer-title {
+      font-size: 1.0em;
+      font-weight: 650;
+      color: rgba(255, 255, 255, 0.92);
+      letter-spacing: 0.2px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .drawer-body {
+      padding: 12px;
+      overflow: auto;
+      min-height: 0;
+    }
+
+    .drawer-section + .drawer-section {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px dashed rgba(255, 255, 255, 0.12);
+    }
+
+    .drawer-section-title {
+      font-size: 0.9em;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .card-actions {
+      margin-left: auto;
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .icon-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(0, 0, 0, 0.22);
+      color: rgba(255, 255, 255, 0.88);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+    }
+
+    .icon-btn:hover {
+      border-color: rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    :root {
+      --card-h: 240px;
+    }
+
+    .nav-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.62);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 8px;
+      border-radius: 14px;
+      transition: background 0.16s ease, color 0.16s ease, transform 0.06s ease;
+      min-width: 56px;
+    }
+
+    .nav-btn:hover {
+      background: rgba(255, 255, 255, 0.06);
+      color: rgba(255, 255, 255, 0.78);
+    }
+
+    .nav-btn.active {
+      background: rgba(59, 130, 246, 0.14);
+      color: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.18) inset;
+    }
+
+    .nav-ico {
+      font-size: 18px;
+      line-height: 1;
+      filter: drop-shadow(0 6px 16px rgba(0,0,0,0.45));
+    }
+
+    .nav-txt {
+      font-size: 12px;
+      letter-spacing: 0.2px;
+    }
+
+    .page {
+      display: none;
+      animation: fadeIn 0.3s;
+      min-width: 0;
+    }
+
+    .page.active {
+      display: flex;
+      flex-direction: column;
+      gap: var(--gap);
+      padding-bottom: 10px;
+    }
+
+    .page.active > .card {
+      margin-bottom: 0;
+      min-width: 0;
+    }
+
+    #performance.page.active,
+    #evolution.page.active,
+    #strategy.page.active,
+    #risk.page.active {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    #account.page.active {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    #account.page.active > .card {
+      margin-bottom: 0;
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    @media (max-width: 1280px) {
+      :root { --card-h: 250px; }
+
+      .page.active {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .drawer {
+        position: fixed;
+        right: 16px;
+        top: 86px;
+        bottom: 16px;
+        width: min(420px, calc(100vw - 32px));
+        min-width: 0;
+        z-index: 80;
+      }
+    }
+
+    @media (max-width: 980px) {
+      .page.active {
+        grid-template-columns: minmax(0, 1fr);
+        overflow-y: auto;
+      }
+
+      #overview.page.active {
+        grid-template-areas:
+          "account"
+          "market"
+          "guardian"
+          "health";
+        grid-template-rows: repeat(4, var(--card-h));
+      }
+
+    }
+
+    #performance.page.active > .card:nth-of-type(3) #tradesHistory {
+      max-height: 260px;
+      overflow: auto;
+    }
+
+    #evolutionHistory {
+      max-height: 220px;
+      overflow: auto;
+    }
+
+    #evolutionLogs {
+      max-height: 220px;
+      overflow: auto;
+    }
+    #maintenanceLogsList {
+      max-height: 180px;
+      overflow: auto;
+    }
+
+    #coinPoolTable {
+      max-height: 260px;
+      overflow: auto;
+    }
+
+    #externalPositionList {
+      max-height: 260px;
+      overflow: auto;
+    }
+
+    #positionsList {
+      max-height: 260px;
+      overflow: auto;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: rgba(14, 22, 36, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      border-radius: var(--radius);
+      padding: 12px 12px 14px;
+      margin-bottom: 0;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+      transition: border-color 0.18s ease, background 0.18s ease, transform 0.06s ease;
+      min-width: 0;
+    }
+
+    .card:hover {
+      border-color: rgba(255, 255, 255, 0.16);
+      background: rgba(14, 22, 36, 0.96);
+    }
+
+    .card-title {
+      font-size: 0.92em;
+      margin-bottom: 10px;
+      color: rgba(255, 255, 255, 0.85);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+    }
+
+    .card-title::before {
+      content: "";
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      background: rgba(59, 130, 246, 0.95);
+      box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.25);
+      animation: hueSpin 8s linear infinite;
+    }
+
+    @keyframes hueSpin {
+      0% { filter: hue-rotate(0deg); }
+      100% { filter: hue-rotate(360deg); }
+    }
+
+    .card-body {
+      overflow: visible;
+      padding-right: 2px;
+    }
+
+    .card.collapsed .card-body {
+      display: none;
+    }
+
+    .card-body::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    .card-body::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 8px;
+    }
+
+    .card-body::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.18);
+      border-radius: 8px;
+    }
+
+    #cardModal {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(8px);
+      padding: 18px;
+    }
+
+    body.modal-open #cardModal {
+      display: flex;
+    }
+
+    .modal-card {
+      width: min(1180px, 100%);
+      max-height: calc(100vh - 36px);
+      background: rgba(14, 22, 36, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: var(--radius);
+      box-shadow: 0 24px 90px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-card-header {
+      padding: 12px 12px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .modal-card-body {
+      padding: 12px;
+      overflow: auto;
+      min-height: 0;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 8px;
+    }
+
+    .stat-item {
+      text-align: center;
+      padding: 10px;
+      background: rgba(0, 0, 0, 0.20);
+      border: 1px solid var(--border-2);
+      border-radius: var(--radius-sm);
+    }
+
+    .stat-label {
+      font-size: 0.75em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-size: 1.25em;
+      font-weight: bold;
+      color: rgba(255, 255, 255, 0.92);
+    }
+
+    .stat-value.red {
+      color: var(--danger);
+    }
+
+    .stat-value.pos { color: var(--accent-2); text-shadow: 0 0 18px rgba(34,197,94,0.18); animation: valuePulse 2.2s ease-in-out infinite; }
+    .stat-value.neg { color: var(--danger); text-shadow: 0 0 18px rgba(239,68,68,0.18); animation: valuePulseRed 1.8s ease-in-out infinite; }
+    .stat-value.neu { color: rgba(255, 255, 255, 0.86); }
+    .stat-value.info { color: var(--accent); text-shadow: 0 0 18px rgba(59,130,246,0.16); }
+    .stat-value.warn { color: var(--warn); text-shadow: 0 0 18px rgba(245,158,11,0.14); }
+    .stat-value.ok { color: var(--accent-2); }
+    .stat-value.bad { color: var(--danger); }
+
+    @keyframes valuePulse {
+      0%, 100% { filter: brightness(1); transform: translateZ(0); }
+      50% { filter: brightness(1.18); }
+    }
+
+    @keyframes valuePulseRed {
+      0%, 100% { filter: brightness(1); }
+      50% { filter: brightness(1.12); }
+    }
+
+    .care-level {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-weight: bold;
+      font-size: 1.0em;
+    }
+
+    .care-level.GREEN {
+      background: rgba(34, 197, 94, 0.18);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      color: #fff;
+    }
+
+    .care-level.YELLOW {
+      background: rgba(245, 158, 11, 0.18);
+      border: 1px solid rgba(245, 158, 11, 0.48);
+      color: rgba(255, 255, 255, 0.92);
+    }
+
+    .care-level.ORANGE {
+      background: rgba(245, 158, 11, 0.22);
+      border: 1px solid rgba(245, 158, 11, 0.55);
+      color: #fff;
+    }
+
+    .care-level.RED {
+      background: rgba(239, 68, 68, 0.20);
+      border: 1px solid rgba(239, 68, 68, 0.52);
+      color: #fff;
+    }
+
+    .btn {
+      background: rgba(14, 22, 36, 0.85);
+      color: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 9px 10px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-size: 0.92em;
+      margin: 0;
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.06s ease;
+    }
+
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.45);
+    }
+
+    .btn-danger:hover {
+      background: rgba(239, 68, 68, 0.22);
+      border-color: rgba(239, 68, 68, 0.62);
+    }
+
+    .btn-primary {
+      background: rgba(59, 130, 246, 0.16);
+      border-color: rgba(59, 130, 246, 0.55);
+    }
+
+    .btn-primary:hover {
+      background: rgba(59, 130, 246, 0.24);
+      border-color: rgba(59, 130, 246, 0.75);
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 10px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(0, 0, 0, 0.22);
+      color: rgba(255, 255, 255, 0.92);
+      outline: none;
+    }
+
+    input[type="text"]::placeholder,
+    input[type="number"]::placeholder,
+    textarea::placeholder {
+      color: rgba(255, 255, 255, 0.45);
+    }
+
+    input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+    }
+
+    .loading {
+      text-align: center;
+      padding: 40px;
+      color: #aaa;
+    }
+
+    .error {
+      background: rgba(244, 67, 54, 0.2);
+      border: 1px solid #f44336;
+      padding: 15px;
+      border-radius: 8px;
+      margin: 10px 0;
+      color: #f44336;
+    }
+
+    .footer {
+      text-align: center;
+      padding: 30px 0;
+      color: #666;
+      border-top: 1px solid rgba(255,255,255,0.1);
+      margin-top: 40px;
+    }
+
+    .log-container {
+      background: #000;
+      border-radius: 8px;
+      padding: 20px;
+      font-family: 'Courier New', monospace;
+      font-size: 0.85em;
+      max-height: 500px;
+      overflow-y: auto;
+    }
+
+    .log-line {
+      margin-bottom: 8px;
+      line-height: 1.5;
+    }
+
+    .panic-btn {
+      background: #f44336;
+      font-size: 1.2em;
+      padding: 16px 32px;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+
+    /* 持倉表格樣式 */
+    .positions-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+      overflow: hidden;
+      border-radius: 12px;
+    }
+
+    .positions-table thead {
+      background: rgba(76, 175, 80, 0.2);
+      border-bottom: 2px solid #4CAF50;
+    }
+
+    .positions-table th {
+      padding: 15px 12px;
+      text-align: left;
+      font-weight: 600;
+      font-size: 0.9em;
+      color: #4CAF50;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .positions-table td {
+      padding: 15px 12px;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      font-size: 0.95em;
+    }
+
+    .positions-table tbody tr {
+      background: rgba(255,255,255,0.02);
+      transition: all 0.2s;
+    }
+
+    .positions-table tbody tr:hover {
+      background: rgba(255,255,255,0.08);
+      transform: translateX(5px);
+    }
+
+    .symbol-cell {
+      font-weight: 600;
+      font-size: 1.1em;
+      color: #fff;
+    }
+
+    .symbol-badge {
+      display: inline-block;
+      background: rgba(76, 175, 80, 0.15);
+      padding: 6px 14px;
+      border-radius: 8px;
+      border: 1px solid #4CAF50;
+    }
+
+    .price-cell {
+      font-family: 'Monaco', 'Courier New', monospace;
+      font-size: 1.05em;
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .price-change {
+      font-size: 0.85em;
+      margin-left: 8px;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .price-up {
+      color: #4CAF50;
+      background: rgba(76, 175, 80, 0.2);
+    }
+
+    .price-down {
+      color: #f44336;
+      background: rgba(244, 67, 54, 0.2);
+    }
+
+    .side-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.85em;
+      text-transform: uppercase;
+    }
+
+    .side-long {
+      background: rgba(76, 175, 80, 0.2);
+      color: #4CAF50;
+      border: 1px solid #4CAF50;
+    }
+
+    .side-short {
+      background: rgba(244, 67, 54, 0.2);
+      color: #f44336;
+      border: 1px solid #f44336;
+    }
+
+    .pnl-positive {
+      color: #4CAF50;
+      font-weight: 600;
+      font-size: 1.05em;
+    }
+
+    .pnl-negative {
+      color: #f44336;
+      font-weight: 600;
+      font-size: 1.05em;
+    }
+
+    .empty-positions {
+      text-align: center;
+      padding: 60px 20px;
+      color: #aaa;
+    }
+
+    .empty-positions-icon {
+      font-size: 3em;
+      margin-bottom: 20px;
+      opacity: 0.5;
+    }
+
+    .position-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    .action-btn {
+      padding: 6px 12px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85em;
+      transition: all 0.2s;
+      font-weight: 500;
+    }
+
+    .action-btn-close {
+      background: rgba(244, 67, 54, 0.2);
+      color: #f44336;
+      border: 1px solid #f44336;
+    }
+
+    .action-btn-close:hover {
+      background: #f44336;
+      color: #fff;
+      transform: scale(1.05);
+    }
+
+    /* 響應式設計 */
+    @media (max-width: 768px) {
+      .positions-table {
+        font-size: 0.85em;
+      }
+
+      .positions-table th,
+      .positions-table td {
+        padding: 10px 8px;
+      }
+
+      .symbol-badge {
+        padding: 4px 10px;
+        font-size: 0.9em;
+      }
+    }
+
+    /* 四輪驅動收益明細樣式 */
+    .profit-breakdown {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      margin-top: 20px;
+    }
+
+    .profit-item {
+      display: flex;
+      align-items: center;
+      background: rgba(255,255,255,0.03);
+      padding: 20px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.05);
+      transition: all 0.3s;
+    }
+
+    .profit-item:hover {
+      background: rgba(255,255,255,0.08);
+      transform: translateY(-2px);
+      border-color: rgba(76, 175, 80, 0.3);
+    }
+
+    .profit-icon {
+      font-size: 2.5em;
+      margin-right: 16px;
+      opacity: 0.9;
+    }
+
+    .profit-content {
+      flex: 1;
+    }
+
+    .profit-label {
+      font-size: 0.9em;
+      color: #aaa;
+      margin-bottom: 8px;
+    }
+
+    .profit-value {
+      font-size: 1.4em;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.92);
+    }
+
+    .profit-value.negative {
+      color: var(--danger);
+    }
+
+    .profit-value.pos { color: var(--accent); }
+    .profit-value.neg { color: var(--danger); }
+    .profit-value.neu { color: rgba(255, 255, 255, 0.86); }
+    .profit-value.info { color: var(--accent-2); }
+    .profit-value.warn { color: var(--warn); }
+
+    /* 交易歷史表格 */
+    .trades-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+
+    .trades-table thead {
+      background: rgba(33, 150, 243, 0.2);
+      border-bottom: 2px solid #2196F3;
+    }
+
+    .trades-table th {
+      padding: 12px 10px;
+      text-align: left;
+      font-weight: 600;
+      font-size: 0.85em;
+      color: #2196F3;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .trades-table td {
+      padding: 12px 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      font-size: 0.9em;
+    }
+
+    .trades-table tbody tr {
+      background: rgba(255,255,255,0.02);
+      transition: all 0.2s;
+    }
+
+    .trades-table tbody tr:hover {
+      background: rgba(255,255,255,0.06);
+    }
+
+    .trade-buy {
+      color: #4CAF50;
+      font-weight: 600;
+    }
+
+    .trade-sell {
+      color: #f44336;
+      font-weight: 600;
+    }
+
+    .trade-type-badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 0.8em;
+      font-weight: 600;
+    }
+
+    .type-trend {
+      background: rgba(156, 39, 176, 0.2);
+      color: #CE93D8;
+      border: 1px solid #9C27B0;
+    }
+
+    .type-grid {
+      background: rgba(33, 150, 243, 0.2);
+      color: #64B5F6;
+      border: 1px solid #2196F3;
+    }
+
+    .type-funding {
+      background: rgba(255, 193, 7, 0.2);
+      color: #FFD54F;
+      border: 1px solid #FFC107;
+    }
+
+    .type-volatility {
+      background: rgba(76, 175, 80, 0.2);
+      color: #81C784;
+      border: 1px solid #4CAF50;
+    }
+
+    @media (max-width: 968px) {
+      .profit-breakdown {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* AI 實時活動面板樣式 */
+    .ai-activity-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+      padding: 10px 15px;
+      background: rgba(76, 175, 80, 0.1);
+      border-radius: 8px;
+      border: 1px solid rgba(76, 175, 80, 0.3);
+    }
+
+    .ai-status-indicator {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      color: #4CAF50;
+    }
+
+    .status-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #888;
+    }
+
+    .status-dot.active {
+      background: #4CAF50;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    .ai-stats {
+      color: #90CAF9;
+      font-size: 0.95em;
+    }
+
+    .ai-stats span {
+      font-weight: 700;
+      font-size: 1.2em;
+      color: #64B5F6;
+    }
+
+    .ai-activity-scroll {
+      max-height: 400px;
+      overflow-y: auto;
+      background: rgba(0, 0, 0, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      border-radius: 12px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    .ai-activity-item {
+      display: flex;
+      gap: 15px;
+      padding: 6px 4px;
+      margin: 0;
+      background: transparent;
+      border-left: 0;
+      border-radius: 0;
+      animation: none;
+    }
+
+    .ai-activity-item.whale {
+      background: transparent;
+    }
+
+    .ai-activity-item.signal {
+      background: transparent;
+    }
+
+    .ai-activity-item.order {
+      background: transparent;
+    }
+
+    .ai-activity-item.alert {
+      background: transparent;
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(-10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .ai-activity-time {
+      flex-shrink: 0;
+      color: rgba(34, 197, 94, 0.82);
+      font-size: 12px;
+      min-width: 92px;
+    }
+
+    .ai-activity-content {
+      flex: 1;
+      color: rgba(160, 245, 160, 0.88);
+      line-height: 1.4;
+      font-size: 12px;
+    }
+
+    .ai-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 0.75em;
+      font-weight: 700;
+      margin-right: 6px;
+    }
+
+    .badge-whale {
+      background: rgba(255, 152, 0, 0.2);
+      color: #FFB74D;
+      border: 1px solid #FF9800;
+    }
+
+    .badge-bullish {
+      background: rgba(76, 175, 80, 0.2);
+      color: #81C784;
+      border: 1px solid #4CAF50;
+    }
+
+    .badge-bearish {
+      background: rgba(244, 67, 54, 0.2);
+      color: #E57373;
+      border: 1px solid #f44336;
+    }
+
+    .badge-order {
+      background: rgba(33, 150, 243, 0.2);
+      color: #64B5F6;
+      border: 1px solid #2196F3;
+    }
+
+    /* 持倉總覽樣式 */
+    .holding-summary {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+
+    .holding-item {
+      background: rgba(255,255,255,0.03);
+      padding: 15px;
+      border-radius: 8px;
+      text-align: center;
+    }
+
+    .holding-label {
+      color: #999;
+      font-size: 0.85em;
+      margin-bottom: 8px;
+    }
+
+    .holding-value {
+      font-size: 1.5em;
+      font-weight: 700;
+      color: #64B5F6;
+    }
+
+    .holding-value.green {
+      color: #4CAF50;
+    }
+
+    .holding-value.red {
+      color: #f44336;
+    }
+
+    .holding-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 10px;
+      margin-top: 15px;
+    }
+
+    .holding-card {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.1);
+      padding: 12px;
+      border-radius: 8px;
+    }
+
+    .holding-card-symbol {
+      font-weight: 700;
+      color: #64B5F6;
+      margin-bottom: 5px;
+    }
+
+    .holding-card-info {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85em;
+      color: #999;
+      margin-top: 5px;
+    }
+
+    @media (max-width: 968px) {
+      .holding-summary {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    /* 風控實時活動面板樣式 */
+    .risk-activity-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+      padding: 10px 15px;
+      background: rgba(33, 150, 243, 0.1);
+      border-radius: 8px;
+      border: 1px solid rgba(33, 150, 243, 0.3);
+    }
+
+    .risk-status-indicator {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      color: #64B5F6;
+    }
+
+    .risk-stats {
+      color: #90CAF9;
+      font-size: 0.95em;
+    }
+
+    .risk-stats span {
+      font-weight: 700;
+      font-size: 1.2em;
+      color: #2196F3;
+    }
+
+    .risk-activity-scroll {
+      max-height: 450px;
+      overflow-y: auto;
+      background: rgba(0,0,0,0.3);
+      border-radius: 8px;
+      padding: 15px;
+    }
+
+    .risk-activity-item {
+      display: flex;
+      gap: 15px;
+      padding: 12px 15px;
+      margin-bottom: 8px;
+      background: rgba(255,255,255,0.03);
+      border-left: 3px solid #2196F3;
+      border-radius: 6px;
+      animation: slideIn 0.3s ease-out;
+    }
+
+    .risk-activity-item.check {
+      border-left-color: #4CAF50;
+      background: rgba(76, 175, 80, 0.05);
+    }
+
+    .risk-activity-item.warning {
+      border-left-color: #FF9800;
+      background: rgba(255, 152, 0, 0.05);
+    }
+
+    .risk-activity-item.danger {
+      border-left-color: #f44336;
+      background: rgba(244, 67, 54, 0.05);
+    }
+
+    .risk-activity-item.action {
+      border-left-color: #9C27B0;
+      background: rgba(156, 39, 176, 0.05);
+    }
+
+    .risk-activity-time {
+      flex-shrink: 0;
+      color: #666;
+      font-size: 0.85em;
+      font-family: 'Courier New', monospace;
+      min-width: 70px;
+    }
+
+    .risk-activity-content {
+      flex: 1;
+      color: #E0E0E0;
+      line-height: 1.4;
+    }
+
+    .risk-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 0.75em;
+      font-weight: 700;
+      margin-right: 6px;
+    }
+
+    .badge-check {
+      background: rgba(76, 175, 80, 0.2);
+      color: #81C784;
+      border: 1px solid #4CAF50;
+    }
+
+    .badge-warning {
+      background: rgba(255, 152, 0, 0.2);
+      color: #FFB74D;
+      border: 1px solid #FF9800;
+    }
+
+    .badge-danger {
+      background: rgba(244, 67, 54, 0.2);
+      color: #E57373;
+      border: 1px solid #f44336;
+    }
+
+    .badge-action {
+      background: rgba(156, 39, 176, 0.2);
+      color: #CE93D8;
+      border: 1px solid #9C27B0;
+    }
+
+    .badge-info {
+      background: rgba(33, 150, 243, 0.2);
+      color: #64B5F6;
+      border: 1px solid #2196F3;
+    }
+
+    /* Evolution 指標展示樣式 */
+    .evolution-metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 15px;
+      margin-top: 15px;
+    }
+
+    .metric-card {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px;
+      padding: 15px;
+      text-align: center;
+      transition: all 0.3s;
+    }
+
+    .metric-card:hover {
+      background: rgba(255,255,255,0.06);
+      border-color: rgba(100, 181, 246, 0.5);
+      transform: translateY(-2px);
+    }
+
+    .metric-label {
+      color: #999;
+      font-size: 0.85em;
+      margin-bottom: 8px;
+    }
+
+    .metric-value {
+      font-size: 1.8em;
+      font-weight: 700;
+      color: #64B5F6;
+      margin-bottom: 5px;
+    }
+
+    .metric-trend {
+      font-size: 0.8em;
+      font-weight: 600;
+    }
+
+    .metric-trend.up {
+      color: #4CAF50;
+    }
+
+    .metric-trend.down {
+      color: #f44336;
+    }
+
+    .metric-trend.neutral {
+      color: #999;
+    }
+
+    /* 進化歷史記錄樣式 */
+    .evolution-history-item {
+      background: rgba(255,255,255,0.03);
+      border-left: 4px solid #2196F3;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 15px;
+      transition: all 0.3s;
+    }
+
+    .evolution-history-item:hover {
+      background: rgba(255,255,255,0.06);
+      border-left-color: #64B5F6;
+    }
+
+    .evolution-history-item.success {
+      border-left-color: #4CAF50;
+    }
+
+    .evolution-history-item.failed {
+      border-left-color: #f44336;
+    }
+
+    .evolution-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .evolution-version {
+      font-size: 1.2em;
+      font-weight: 700;
+      color: #64B5F6;
+    }
+
+    .evolution-time {
+      color: #999;
+      font-size: 0.9em;
+    }
+
+    .evolution-reason {
+      background: rgba(255, 152, 0, 0.1);
+      border: 1px solid rgba(255, 152, 0, 0.3);
+      border-radius: 6px;
+      padding: 12px;
+      margin-bottom: 15px;
+    }
+
+    .evolution-reason-title {
+      color: #FFB74D;
+      font-weight: 600;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .evolution-reason-content {
+      color: #E0E0E0;
+      line-height: 1.5;
+    }
+
+    .evolution-changes {
+      margin-top: 15px;
+    }
+
+    .evolution-changes-title {
+      color: #81C784;
+      font-weight: 600;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .evolution-change-item {
+      background: rgba(76, 175, 80, 0.05);
+      border-left: 3px solid #4CAF50;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      border-radius: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .change-param {
+      color: #90CAF9;
+      font-weight: 600;
+    }
+
+    .change-values {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      font-family: 'Courier New', monospace;
+    }
+
+    .change-old {
+      color: #999;
+      text-decoration: line-through;
+    }
+
+    .change-arrow {
+      color: #4CAF50;
+    }
+
+    .change-new {
+      color: #4CAF50;
+      font-weight: 600;
+    }
+
+    .evolution-metrics-compare {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 15px;
+      padding: 12px;
+      background: rgba(0,0,0,0.2);
+      border-radius: 6px;
+    }
+
+    .metrics-compare-item {
+      text-align: center;
+    }
+
+    .metrics-compare-label {
+      color: #999;
+      font-size: 0.8em;
+      margin-bottom: 4px;
+    }
+
+    .metrics-compare-value {
+      font-size: 0.95em;
+      font-weight: 600;
+    }
+
+    .metrics-compare-value.improved {
+      color: #4CAF50;
+    }
+
+    .metrics-compare-value.degraded {
+      color: #f44336;
+    }
+
+    .evolution-status-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 4px;
+      font-size: 0.85em;
+      font-weight: 600;
+    }
+
+    .evolution-status-badge.success {
+      background: rgba(76, 175, 80, 0.2);
+      color: #81C784;
+      border: 1px solid #4CAF50;
+    }
+
+    .evolution-status-badge.failed {
+      background: rgba(244, 67, 54, 0.2);
+      color: #E57373;
+      border: 1px solid #f44336;
+    }
+
+    .evolution-status-badge.pending {
+      background: rgba(255, 193, 7, 0.2);
+      color: #FFD54F;
+      border: 1px solid #FFC107;
+    }
+
+    @media (max-width: 768px) {
+      .evolution-metrics {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      
+      .evolution-metrics-compare {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* 策略矩陣樣式 */
+    .strategy-matrix {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+      margin-top: 20px;
+    }
+
+    .strategy-card {
+      background: rgba(255,255,255,0.03);
+      border: 2px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      padding: 20px;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .strategy-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+      transition: all 0.3s;
+    }
+
+    .strategy-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+    }
+
+    /* 策略狀態：工作中 */
+    .strategy-card.active {
+      background: rgba(76, 175, 80, 0.1);
+      border-color: #4CAF50;
+      box-shadow: 0 0 20px rgba(76, 175, 80, 0.3);
+    }
+
+    .strategy-card.active::before {
+      background: linear-gradient(90deg, #4CAF50, #81C784, #4CAF50);
+      animation: shimmer 2s infinite;
+    }
+
+    @keyframes shimmer {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+
+    /* 策略狀態：待機 */
+    .strategy-card.standby {
+      background: rgba(255,255,255,0.03);
+      border-color: rgba(255,255,255,0.1);
+    }
+
+    .strategy-card.standby::before {
+      background: rgba(255,255,255,0.05);
+    }
+
+    /* 策略狀態：暫停 */
+    .strategy-card.paused {
+      background: rgba(255, 152, 0, 0.05);
+      border-color: rgba(255, 152, 0, 0.3);
+      opacity: 0.7;
+    }
+
+    .strategy-icon {
+      font-size: 3em;
+      text-align: center;
+      margin-bottom: 12px;
+      filter: grayscale(100%);
+      transition: all 0.3s;
+    }
+
+    .strategy-card.active .strategy-icon {
+      filter: grayscale(0%) drop-shadow(0 0 10px currentColor);
+      animation: pulse-icon 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse-icon {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
+
+    .strategy-name {
+      font-size: 1.3em;
+      font-weight: 700;
+      text-align: center;
+      color: #E0E0E0;
+      margin-bottom: 4px;
+    }
+
+    .strategy-card.active .strategy-name {
+      color: #4CAF50;
+    }
+
+    .strategy-name-en {
+      text-align: center;
+      color: #666;
+      font-size: 0.85em;
+      margin-bottom: 15px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .strategy-status {
+      text-align: center;
+      margin-bottom: 15px;
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 4px 16px;
+      border-radius: 20px;
+      font-size: 0.85em;
+      font-weight: 600;
+      background: rgba(255,255,255,0.1);
+      color: #999;
+      border: 1px solid rgba(255,255,255,0.2);
+      transition: all 0.3s;
+    }
+
+    .strategy-card.active .status-badge {
+      background: rgba(76, 175, 80, 0.2);
+      color: #4CAF50;
+      border-color: #4CAF50;
+      animation: pulse-badge 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse-badge {
+      0%, 100% { box-shadow: 0 0 5px rgba(76, 175, 80, 0.5); }
+      50% { box-shadow: 0 0 15px rgba(76, 175, 80, 0.8); }
+    }
+
+    .strategy-card.standby .status-badge {
+      background: rgba(255,255,255,0.05);
+      color: #666;
+      border-color: rgba(255,255,255,0.1);
+    }
+
+    .strategy-card.paused .status-badge {
+      background: rgba(255, 152, 0, 0.2);
+      color: #FFB74D;
+      border-color: rgba(255, 152, 0, 0.5);
+    }
+
+    .strategy-info {
+      margin-top: 15px;
+      padding-top: 15px;
+      border-top: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .strategy-condition {
+      text-align: center;
+      color: #999;
+      font-size: 0.85em;
+      margin-bottom: 12px;
+      padding: 8px;
+      background: rgba(0,0,0,0.2);
+      border-radius: 6px;
+    }
+
+    .strategy-card.active .strategy-condition {
+      color: #81C784;
+      background: rgba(76, 175, 80, 0.1);
+    }
+
+    .strategy-stats {
+      display: flex;
+      justify-content: space-around;
+      gap: 10px;
+      font-size: 0.9em;
+    }
+
+    .strategy-stats span {
+      color: #999;
+    }
+
+    .strategy-stats strong {
+      color: #E0E0E0;
+      margin-left: 4px;
+    }
+
+    .strategy-stats strong.green {
+      color: #4CAF50;
+    }
+
+    .strategy-stats strong.red {
+      color: #f44336;
+    }
+
+    @media (max-width: 1200px) {
+      .strategy-matrix {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .strategy-matrix {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* 圖表網格樣式 */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 25px;
+      margin-top: 20px;
+    }
+
+    .chart-container {
+      background: rgba(0,0,0,0.3);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      padding: 20px;
+      transition: all 0.3s;
+    }
+
+    .chart-container:hover {
+      background: rgba(0,0,0,0.4);
+      border-color: rgba(100, 181, 246, 0.3);
+      box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    }
+
+    .chart-title {
+      color: #90CAF9;
+      font-size: 1em;
+      font-weight: 600;
+      margin-bottom: 15px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .chart-container canvas {
+      max-height: 250px;
+    }
+
+    @media (max-width: 1200px) {
+      .charts-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* API 管理樣式 */
+    .api-management {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .api-status {
+      display: flex;
+      gap: 30px;
+      flex: 1;
+    }
+
+    .api-status-item {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .api-label {
+      color: #999;
+      font-size: 0.85em;
+    }
+
+    .api-value {
+      color: #E0E0E0;
+      font-weight: 600;
+    }
+
+    /* 幣池管理樣式 */
+    .coin-pool-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding: 15px;
+      background: rgba(33, 150, 243, 0.1);
+      border-radius: 8px;
+      border: 1px solid rgba(33, 150, 243, 0.3);
+    }
+
+    .pool-stats {
+      display: flex;
+      gap: 30px;
+    }
+
+    .pool-stat-item {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .pool-stat-item span {
+      color: #999;
+      font-size: 0.85em;
+    }
+
+    .pool-stat-item strong {
+      font-size: 1.5em;
+      color: #64B5F6;
+    }
+
+    .pool-stat-item strong.green {
+      color: #4CAF50;
+    }
+
+    .pool-stat-item strong.blue {
+      color: #2196F3;
+    }
+
+    .btn-small {
+      padding: 8px 16px;
+      font-size: 0.9em;
+    }
+
+    /* 幣池表格樣式 */
+    .coin-pool-table {
+      max-height: 500px;
+      overflow-y: auto;
+    }
+
+    .coin-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .coin-table th {
+      background: rgba(33, 150, 243, 0.2);
+      color: #90CAF9;
+      padding: 12px;
+      text-align: left;
+      font-weight: 600;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .coin-table td {
+      padding: 12px;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .coin-table tbody tr {
+      background: rgba(255,255,255,0.02);
+      transition: all 0.2s;
+    }
+
+    .coin-table tbody tr:hover {
+      background: rgba(255,255,255,0.06);
+    }
+
+    .coin-table tbody tr.recommended {
+      background: rgba(76, 175, 80, 0.1);
+      border-left: 3px solid #4CAF50;
+    }
+
+    .coin-table tbody tr.holding {
+      background: rgba(33, 150, 243, 0.1);
+      border-left: 3px solid #2196F3;
+    }
+
+    .coin-symbol {
+      font-weight: 700;
+      color: #E0E0E0;
+    }
+
+    .coin-score {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-weight: 600;
+      font-size: 0.9em;
+    }
+
+    .coin-score.high {
+      background: rgba(76, 175, 80, 0.2);
+      color: #4CAF50;
+      border: 1px solid #4CAF50;
+    }
+
+    .coin-score.medium {
+      background: rgba(255, 193, 7, 0.2);
+      color: #FFD54F;
+      border: 1px solid #FFC107;
+    }
+
+    .coin-score.low {
+      background: rgba(255,255,255,0.1);
+      color: #999;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+
+    .coin-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 0.75em;
+      font-weight: 600;
+      margin-left: 5px;
+    }
+
+    .badge-ai {
+      background: rgba(76, 175, 80, 0.2);
+      color: #81C784;
+      border: 1px solid #4CAF50;
+    }
+
+    .badge-holding {
+      background: rgba(33, 150, 243, 0.2);
+      color: #64B5F6;
+      border: 1px solid #2196F3;
+    }
+
+    /* 彈窗樣式 */
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 1000;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.8);
+      animation: fadeIn 0.3s;
+    }
+
+    .modal.show {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal-content {
+      background: #1e2836;
+      border-radius: 12px;
+      width: 90%;
+      max-width: 600px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+      animation: slideDown 0.3s;
+    }
+
+    @keyframes slideDown {
+      from {
+        transform: translateY(-50px);
+        opacity: 0;
+      }
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .modal-header h3 {
+      color: #64B5F6;
+      margin: 0;
+    }
+
+    .modal-close {
+      font-size: 2em;
+      color: #999;
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+
+    .modal-close:hover {
+      color: #f44336;
+    }
+
+    .modal-body {
+      padding: 20px;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-group label {
+      display: block;
+      color: #90CAF9;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 12px;
+      background: rgba(0,0,0,0.3);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 6px;
+      color: #E0E0E0;
+      font-size: 1em;
+    }
+
+    .form-input:focus {
+      outline: none;
+      border-color: #64B5F6;
+    }
+
+    .modal-notice {
+      background: rgba(255, 152, 0, 0.1);
+      border: 1px solid rgba(255, 152, 0, 0.3);
+      border-radius: 6px;
+      padding: 15px;
+      margin-top: 15px;
+    }
+
+    .modal-notice strong {
+      color: #FFB74D;
+    }
+
+    .modal-notice ul {
+      margin: 10px 0 0 20px;
+      color: #E0E0E0;
+      line-height: 1.8;
+    }
+
+    .modal-footer {
+      padding: 20px;
+      border-top: 1px solid rgba(255,255,255,0.1);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .btn-secondary {
+      background: rgba(255,255,255,0.1);
+      color: #E0E0E0;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255,255,255,0.15);
+    }
+
+    /* ========================================
+       🔄 外倉管理樣式
+       ======================================== */
+
+    .external-position-summary {
+      background: rgba(255, 152, 0, 0.05);
+      border: 1px solid rgba(255, 152, 0, 0.2);
+      border-radius: 8px;
+      padding: 15px;
+      margin-bottom: 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .external-stats {
+      display: flex;
+      gap: 25px;
+    }
+
+    .external-stat-item {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .external-stat-item span {
+      color: #999;
+      font-size: 0.85em;
+    }
+
+    .external-stat-item strong {
+      font-size: 1.5em;
+      color: #64B5F6;
+    }
+
+    .external-stat-item strong.orange {
+      color: #FFB74D;
+    }
+
+    .external-stat-item strong.green {
+      color: #4CAF50;
+    }
+
+    .external-position-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+
+    .external-position-table th {
+      background: rgba(255, 152, 0, 0.2);
+      color: #FFB74D;
+      padding: 10px;
+      text-align: left;
+      font-weight: 600;
+    }
+
+    .external-position-table td {
+      padding: 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .external-position-table tbody tr {
+      background: rgba(255,255,255,0.02);
+      transition: all 0.2s;
+    }
+
+    .external-position-table tbody tr:hover {
+      background: rgba(255,255,255,0.06);
+    }
+
+    .external-position-table tbody tr.external {
+      background: rgba(255, 152, 0, 0.1);
+      border-left: 3px solid #FFB74D;
+    }
+
+    .external-position-table tbody tr.robot {
+      background: rgba(33, 150, 243, 0.1);
+      border-left: 3px solid #64B5F6;
+    }
+
+    .external-position-table tbody tr.digesting {
+      background: rgba(76, 175, 80, 0.1);
+      border-left: 3px solid #4CAF50;
+    }
+
+    .takeover-options {
+      display: flex;
+      gap: 20px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .option-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .digest-progress {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .progress-bar {
+      flex: 1;
+      height: 8px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 4px;
+      overflow: hidden;
+      min-width: 100px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #4CAF50, #81C784);
+      transition: width 0.3s;
+    }
+
+    .position-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 0.75em;
+      font-weight: 600;
+    }
+
+    .badge-external {
+      background: rgba(255, 152, 0, 0.2);
+      color: #FFB74D;
+      border: 1px solid #FF9800;
+    }
+
+    .badge-robot {
+      background: rgba(33, 150, 243, 0.2);
+      color: #64B5F6;
+      border: 1px solid #2196F3;
+    }
+
+    .badge-digesting {
+      background: rgba(76, 175, 80, 0.2);
+      color: #81C784;
+      border: 1px solid #4CAF50;
+    }
+
+    /* ========================================
+       🔧 系統維護樣式
+       ======================================== */
+
+    .maintenance-status {
+      background: rgba(33, 150, 243, 0.05);
+      border: 1px solid rgba(33, 150, 243, 0.2);
+      border-radius: 8px;
+      padding: 15px;
+      margin-bottom: 15px;
+    }
+
+    .maintenance-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 15px;
+      margin-bottom: 15px;
+    }
+
+    .maintenance-stat-item {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .maintenance-label {
+      color: #999;
+      font-size: 0.85em;
+    }
+
+    .maintenance-value {
+      color: #64B5F6;
+      font-weight: 600;
+      font-size: 1.1em;
+    }
+
+    .maintenance-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .maintenance-logs {
+      border-top: 1px solid rgba(255,255,255,0.1);
+      padding-top: 15px;
+    }
+
+    #maintenanceLogsList {
+      background: rgba(0,0,0,0.2);
+      border-radius: 6px;
+      padding: 10px;
+    }
+
+    .maintenance-log-item {
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      background: rgba(255,255,255,0.02);
+      border-left: 3px solid #64B5F6;
+      border-radius: 4px;
+      font-size: 0.85em;
+    }
+
+    .maintenance-log-time {
+      color: #999;
+      font-size: 0.85em;
+      margin-bottom: 3px;
+    }
+
+    .maintenance-log-message {
+      color: #E0E0E0;
+    }
+
+    .maintenance-log-type {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 0.75em;
+      font-weight: 600;
+      margin-right: 5px;
+    }
+
+    .maintenance-log-type.cleanup {
+      background: rgba(76, 175, 80, 0.2);
+      color: #81C784;
+    }
+
+    .maintenance-log-type.health {
+      background: rgba(33, 150, 243, 0.2);
+      color: #64B5F6;
+    }
+
+    .maintenance-log-type.dead-position {
+      background: rgba(255, 152, 0, 0.2);
+      color: #FFB74D;
+    }
+
+    /* ========================================
+       📱 H5 響應式設計 - 移動端完美適配
+       ======================================== */
+
+    /* 平板設備 (768px - 1024px) */
+    @media (max-width: 1024px) {
+      .container {
+        padding: 15px;
+      }
+
+      .header h1 {
+        font-size: 1.8em;
+      }
+
+      .tabs {
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .tab {
+        padding: 10px 15px;
+        font-size: 0.9em;
+      }
+
+      .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+    }
+
+    /* 手機橫屏 & 小平板 (481px - 767px) */
+    @media (max-width: 767px) {
+      body {
+        font-size: 14px;
+      }
+
+      .container {
+        padding: 10px;
+      }
+
+      /* 頭部優化 */
+      .header {
+        padding: 15px 0;
+      }
+
+      .header h1 {
+        font-size: 1.4em;
+        line-height: 1.3;
+      }
+
+      /* 標籤導航優化 */
+      .tabs {
+        gap: 5px;
+        padding: 0;
+        overflow-x: auto;
+        overflow-y: hidden;
+        flex-wrap: nowrap;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+      }
+
+      .tabs::-webkit-scrollbar {
+        display: none;
+      }
+
+      .tab {
+        padding: 8px 12px;
+        font-size: 0.85em;
+        white-space: nowrap;
+        flex-shrink: 0;
+        min-width: 80px;
+      }
+
+      /* 卡片優化 */
+      .card {
+        padding: 15px;
+        margin-bottom: 15px;
+      }
+
+      .card-title {
+        font-size: 1.1em;
+        margin-bottom: 12px;
+      }
+
+      /* 統計數據優化 */
+      .stats-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+
+      .stat-item {
+        padding: 12px;
+      }
+
+      .stat-label {
+        font-size: 0.85em;
+      }
+
+      .stat-value {
+        font-size: 1.3em;
+      }
+
+      /* 表格優化 - 橫向滾動 */
+      .positions-table,
+      .trades-table,
+      .coin-table {
+        display: block;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        font-size: 0.8em;
+      }
+
+      .positions-table th,
+      .positions-table td,
+      .trades-table th,
+      .trades-table td,
+      .coin-table th,
+      .coin-table td {
+        padding: 8px 6px;
+        font-size: 0.9em;
+      }
+
+      /* 按鈕優化 */
+      .btn {
+        padding: 10px 15px;
+        font-size: 0.9em;
+      }
+
+      .btn-small {
+        padding: 6px 10px;
+        font-size: 0.8em;
+      }
+
+      /* Care Level 優化 */
+      .care-level {
+        font-size: 1.8em;
+        padding: 15px;
+      }
+
+      /* 策略矩陣優化 */
+      .strategy-matrix {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+
+      .strategy-card {
+        padding: 12px;
+      }
+
+      .strategy-card-icon {
+        font-size: 1.5em;
+      }
+
+      .strategy-card-name {
+        font-size: 1em;
+      }
+
+      /* AI活動和風控活動滾動優化 */
+      .ai-activity-scroll,
+      .risk-activity-scroll {
+        max-height: 250px;
+      }
+
+      /* 持倉優化 */
+      .holding-summary {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+
+      .holding-card {
+        padding: 12px;
+      }
+
+      /* Evolution指標優化 */
+      .evolution-metrics {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+
+      /* 圖表優化 */
+      .charts-grid {
+        grid-template-columns: 1fr;
+        gap: 15px;
+      }
+
+      .chart-container {
+        height: 250px;
+      }
+
+      /* 幣池表格優化 */
+      .coin-pool-header {
+        flex-direction: column;
+        gap: 15px;
+      }
+
+      .pool-stats {
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .coin-pool-table {
+        max-height: 400px;
+      }
+
+      /* API管理優化 */
+      .api-management {
+        flex-direction: column;
+        gap: 15px;
+      }
+
+      .api-status {
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      /* Modal優化 */
+      .modal-content {
+        width: 95%;
+        margin: 20px 10px;
+      }
+
+      .modal-header h3 {
+        font-size: 1.1em;
+      }
+
+      .form-input {
+        font-size: 16px; /* 防止iOS自動縮放 */
+      }
+
+      /* 維護狀態優化 */
+      .maintenance-stats {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+
+      .maintenance-actions {
+        flex-direction: column;
+      }
+
+      .maintenance-actions .btn {
+        width: 100%;
+      }
+
+      /* 外倉管理優化 */
+      .external-position-summary {
+        flex-direction: column;
+        gap: 15px;
+      }
+
+      .external-stats {
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .external-stat-item {
+        flex: 1;
+        min-width: 100px;
+      }
+
+      .takeover-options {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .external-position-table {
+        display: block;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        font-size: 0.8em;
+      }
+
+      /* 盈虧分類優化 */
+      .profit-breakdown {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+
+      /* Evolution歷史優化 */
+      .evolution-history-item {
+        padding: 12px;
+      }
+
+      .evolution-changes {
+        font-size: 0.85em;
+      }
+    }
+
+    /* 手機豎屏 (320px - 480px) */
+    @media (max-width: 480px) {
+      body {
+        font-size: 13px;
+      }
+
+      .container {
+        padding: 8px;
+      }
+
+      /* 頭部極致優化 */
+      .header {
+        padding: 10px 0;
+      }
+
+      .header h1 {
+        font-size: 1.2em;
+      }
+
+      /* 標籤極致優化 */
+      .tab {
+        padding: 6px 10px;
+        font-size: 0.8em;
+        min-width: 70px;
+      }
+
+      /* 卡片極致優化 */
+      .card {
+        padding: 12px;
+        margin-bottom: 10px;
+      }
+
+      .card-title {
+        font-size: 1em;
+        margin-bottom: 10px;
+      }
+
+      /* 統計數據極致優化 */
+      .stat-item {
+        padding: 10px;
+      }
+
+      .stat-label {
+        font-size: 0.8em;
+      }
+
+      .stat-value {
+        font-size: 1.2em;
+      }
+
+      /* 表格極致優化 */
+      .positions-table,
+      .trades-table,
+      .coin-table {
+        font-size: 0.75em;
+      }
+
+      .positions-table th,
+      .positions-table td,
+      .trades-table th,
+      .trades-table td,
+      .coin-table th,
+      .coin-table td {
+        padding: 6px 4px;
+      }
+
+      /* 按鈕極致優化 */
+      .btn {
+        padding: 8px 12px;
+        font-size: 0.85em;
+      }
+
+      /* Care Level 極致優化 */
+      .care-level {
+        font-size: 1.5em;
+        padding: 12px;
+      }
+
+      /* 策略卡片極致優化 */
+      .strategy-card {
+        padding: 10px;
+      }
+
+      .strategy-card-icon {
+        font-size: 1.3em;
+      }
+
+      .strategy-card-name {
+        font-size: 0.9em;
+      }
+
+      .strategy-card-stats {
+        font-size: 0.8em;
+      }
+
+      /* 滾動區域極致優化 */
+      .ai-activity-scroll,
+      .risk-activity-scroll {
+        max-height: 200px;
+      }
+
+      /* 圖表極致優化 */
+      .chart-container {
+        height: 200px;
+      }
+
+      /* 幣池統計極致優化 */
+      .pool-stats {
+        gap: 8px;
+      }
+
+      .pool-stat-item strong {
+        font-size: 1.3em;
+      }
+
+      /* Modal極致優化 */
+      .modal-content {
+        width: 100%;
+        margin: 10px 5px;
+        border-radius: 8px;
+      }
+
+      .modal-body {
+        padding: 15px;
+      }
+
+      .modal-footer {
+        padding: 15px;
+      }
+
+      /* 徽章和標籤極致優化 */
+      .coin-badge,
+      .strategy-badge,
+      .ai-activity-badge,
+      .risk-activity-badge {
+        font-size: 0.7em;
+        padding: 1px 6px;
+      }
+
+      /* Evolution比較極致優化 */
+      .evolution-metrics-compare {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+    }
+
+    /* 小屏手機 (< 360px) */
+    @media (max-width: 359px) {
+      .header h1 {
+        font-size: 1.1em;
+      }
+
+      .tab {
+        font-size: 0.75em;
+        padding: 5px 8px;
+        min-width: 60px;
+      }
+
+      .stat-value {
+        font-size: 1.1em;
+      }
+
+      .care-level {
+        font-size: 1.3em;
+      }
+    }
+
+    /* 橫屏優化 */
+    @media (max-height: 500px) and (orientation: landscape) {
+      .header {
+        padding: 8px 0;
+      }
+
+      .header h1 {
+        font-size: 1.1em;
+      }
+
+      .card {
+        padding: 10px;
+        margin-bottom: 10px;
+      }
+
+      .ai-activity-scroll,
+      .risk-activity-scroll,
+      .coin-pool-table {
+        max-height: 150px;
+      }
+
+      .chart-container {
+        height: 180px;
+      }
+    }
+
+    /* 平滑滾動 */
+    @media (max-width: 767px) {
+      html {
+        scroll-behavior: smooth;
+      }
+
+      * {
+        -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+      }
+
+      /* 禁止長按選擇（可選） */
+      .tab, .btn {
+        -webkit-user-select: none;
+        user-select: none;
+      }
+    }
+
+    /* iOS Safari 適配 */
+    @supports (-webkit-touch-callout: none) {
+      .container {
+        padding-bottom: env(safe-area-inset-bottom);
+      }
+
+      .tabs {
+        padding-bottom: env(safe-area-inset-bottom);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="app-header">
+      <div class="app-title">
+        <div class="app-title-main">我们的版本</div>
+        <div class="app-title-sub">AEGIS Live · Strategy · AI · Risk</div>
+      </div>
+      <div class="app-actions">
+        <button class="icon-pill" type="button" onclick="manualRefresh()">↻</button>
+        <button class="icon-pill" id="openSettings" type="button">⚙</button>
+        <button class="icon-pill" type="button" onclick="showPage(null, 'evolution')">🧬</button>
+        <button class="lang-pill" type="button">EN</button>
+        <div class="status-pill" id="onlinePill">
+          <span class="online-dot"></span>
+          <span id="onlineText">ONLINE</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="app-banner">
+      <div class="banner-left">
+        <div class="banner-title">🛡️ 哨兵监控</div>
+        <div class="banner-sub">激活的保护：<span id="guardianTop">-</span></div>
+      </div>
+      <div class="banner-right">
+        <label class="toggle">
+          <input type="checkbox" id="autoRefreshToggle" checked onchange="toggleAutoRefresh()" />
+          自动刷新
+        </label>
+        <div class="banner-meta">最後更新：<span id="lastUpdate">-</span></div>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="pages">
+    <div id="overview" class="page active">
+      <div class="card">
+        <h2 class="card-title">賬戶狀態</h2>
+        <div class="stats-grid">
+          <div class="stat-item">
+            <div class="stat-label">淨值 (Equity)</div>
+            <div class="stat-value" id="equity">-</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">今日淨值變動</div>
+            <div class="stat-value" id="dailyPnl">-</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">未實現盈虧</div>
+            <div class="stat-value" id="unrealizedPnl">-</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">持倉數量</div>
+            <div class="stat-value" id="positionsCount">-</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">交易预算（前端输入上限）</h2>
+        <div class="stats-grid" style="grid-template-columns: repeat(2, 1fr);">
+          <div class="stat-item">
+            <div class="stat-label">启用预算限制</div>
+            <div class="stat-value" style="font-size:1em;">
+              <label style="display:flex; gap:8px; align-items:center; justify-content:center;">
+                <input type="checkbox" id="budgetEnabled" />
+                启用
+              </label>
+            </div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">量化总金额（USDT）</div>
+            <div class="stat-value" style="font-size:1em;">
+              <input id="totalBudgetUSDT" type="number" min="0" step="0.01" style="width:100%; padding:10px; border-radius:8px; border:1px solid rgba(255,255,255,0.12); background:rgba(0,0,0,0.25); color:#fff;" placeholder="例如：1000" />
+            </div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">备用金比例（0~0.9）</div>
+            <div class="stat-value" style="font-size:1em;">
+              <input id="reservePercent" type="number" min="0" max="0.9" step="0.01" style="width:100%; padding:10px; border-radius:8px; border:1px solid rgba(255,255,255,0.12); background:rgba(0,0,0,0.25); color:#fff;" placeholder="例如：0.25" />
+            </div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">币种数量（目标活跃币）</div>
+            <div class="stat-value" style="font-size:1em;">
+              <select id="targetCoins" style="width:100%; padding:10px; border-radius:8px; border:1px solid rgba(255,255,255,0.12); background:rgba(0,0,0,0.25); color:#fff;">
+                <option value="1">1（最小≈300U）</option>
+                <option value="2">2（最小≈700U）</option>
+                <option value="3">3（3+1，最小≈1500U）</option>
+              </select>
+            </div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">有效预算 / 账户净值</div>
+            <div class="stat-value" style="font-size:1em;">
+              <div><span id="effectiveBudgetUSDT">-</span> / <span id="equityBudgetUSDT">-</span></div>
+              <div style="font-size:0.85em; opacity:0.8; margin-top:6px;">更新时间：<span id="budgetUpdatedAt">-</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+            <div style="font-weight:600;">币种交易金额百分比（按预算分配）</div>
+            <button class="btn btn-primary" onclick="saveBudgetSettings()">保存预算设置</button>
+          </div>
+          <div id="budgetSaveStatus" style="margin-top:10px; font-size:0.9em; opacity:0.9;"></div>
+          <div style="overflow:auto; margin-top:12px;">
+            <table class="trades-table" style="min-width:520px;">
+              <thead>
+                <tr>
+                  <th>币种</th>
+                  <th>百分比(0~1)</th>
+                  <th>百分比(%)</th>
+                </tr>
+              </thead>
+              <tbody id="budgetCoinTable">
+                <tr><td colspan="3" style="text-align:center; opacity:0.7; padding:14px;">加载中...</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div style="margin-top:10px; font-size:0.9em; opacity:0.85;">
+            说明：每币分配金额 = 有效预算 × (1-备用金比例) × 该币百分比；未填写的币将均分剩余比例。
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">利润隔离（合约 → 资金账户）</h2>
+        <div class="stats-grid" style="grid-template-columns: repeat(3, 1fr);">
+          <div class="stat-item">
+            <div class="stat-label">启用隔离</div>
+            <div class="stat-value" style="font-size:1em; color:#fff;">
+              <label style="display:flex; gap:8px; align-items:center; justify-content:center;">
+                <input type="checkbox" id="profitIsolationEnabled" />
+                启用
+              </label>
+            </div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">隔离比例（0~0.9）</div>
+            <div class="stat-value" style="font-size:1em; color:#fff;">
+              <input id="profitIsolationRate" type="number" min="0" max="0.9" step="0.05" style="width:100%; padding:10px; border-radius:8px; border:1px solid rgba(255,255,255,0.12); background:rgba(0,0,0,0.25); color:#fff;" placeholder="例如：0.6" />
+            </div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">最小划转（USDT）</div>
+            <div class="stat-value" style="font-size:1em; color:#fff;">
+              <input id="profitIsolationMinTransfer" type="number" min="0" step="1" style="width:100%; padding:10px; border-radius:8px; border:1px solid rgba(255,255,255,0.12); background:rgba(0,0,0,0.25); color:#fff;" placeholder="例如：20" />
+            </div>
+          </div>
+        </div>
+        <div style="display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap; margin-top:12px;">
+          <div style="font-size:0.9em; opacity:0.85;">
+            已隔离累计：<span id="profitIsolationTotal">-</span> ｜ 上次：<span id="profitIsolationLastRun">-</span>
+          </div>
+          <div style="display:flex; gap:10px; align-items:center;">
+            <button class="btn btn-primary" onclick="saveProfitIsolationSettings()">保存设置</button>
+            <button class="btn" onclick="runProfitIsolationNow()">立即隔离</button>
+          </div>
+        </div>
+        <div id="profitIsolationStatus" style="margin-top:10px; font-size:0.9em; opacity:0.9;"></div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">市場指標</h2>
+        <div class="stats-grid">
+          <div class="stat-item">
+            <div class="stat-label">ADX</div>
+            <div class="stat-value" id="adx">-</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">RSI</div>
+            <div class="stat-value" id="rsi">-</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">趨勢</div>
+            <div class="stat-value" id="trend" style="font-size: 1.2em;">-</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">資金費率</div>
+            <div class="stat-value" id="fundingRate">-</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">Guardian 狀態</h2>
+        <div style="text-align: center; padding: 20px;">
+          <div class="stat-label">Care Level</div>
+          <div id="careLevel" class="care-level GREEN">GREEN</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">系统健康</h2>
+        <div class="stats-grid">
+          <div class="stat-item">
+            <div class="stat-label">Binance</div>
+            <div class="stat-value" id="healthBinance">-</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">策略</div>
+            <div class="stat-value" id="healthStrategy">-</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">风控</div>
+            <div class="stat-value" id="healthGuardian">-</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">Reduce-only</div>
+            <div class="stat-value" id="healthReduceOnly">-</div>
+          </div>
+        </div>
+        <div style="margin-top:10px; font-size:0.9em; opacity:0.85;">
+          熔断：<span id="healthFuse">-</span> ｜ 水位线：<span id="healthWaterline">-</span> ｜ 挂单估计：<span id="healthOrders">-</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">🤖 AI 實時活動</h2>
+        <div class="ai-activity-header">
+          <div class="ai-status-indicator">
+            <span class="status-dot active"></span>
+            <span>AI 運行中</span>
+          </div>
+          <div class="ai-stats">活動：<span id="aiActionCountOverview">0</span></div>
+        </div>
+        <div class="ai-activity-scroll" id="aiActivityScrollOverview">正在加載...</div>
+      </div>
+    </div>
+
+    <!-- 頁面 2: 實盤曲線 -->
+    <div id="performance" class="page">
+      <!-- 今日交易統計 -->
+      <div class="card">
+        <h2 class="card-title">📈 今日交易統計</h2>
+        <div class="stats-grid">
+          <div class="stat-item">
+            <div class="stat-label">今日已實現收益</div>
+            <div class="stat-value" id="todayPnL">-</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">胜率</div>
+            <div class="stat-value" id="winRate">-</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">資金費收入</div>
+            <div class="stat-value" id="fundingIncome">-</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">交易筆數</div>
+            <div class="stat-value" id="tradesCount">-</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 四輪驅動收益明細 -->
+      <div class="card">
+        <h2 class="card-title">🚗 四輪驅動收益明細</h2>
+        <div class="profit-breakdown">
+          <div class="profit-item">
+            <div class="profit-icon">🎯</div>
+            <div class="profit-content">
+              <div class="profit-label">趨勢狙擊 (Trend Sniper)</div>
+              <div class="profit-value" id="trendProfit">-</div>
+            </div>
+          </div>
+          <div class="profit-item">
+            <div class="profit-icon">⚡</div>
+            <div class="profit-content">
+              <div class="profit-label">網格收益 (Grid CashFlow)</div>
+              <div class="profit-value" id="gridProfit">-</div>
+            </div>
+          </div>
+          <div class="profit-item">
+            <div class="profit-icon">💰</div>
+            <div class="profit-content">
+              <div class="profit-label">資金費套利 (Funding Rate)</div>
+              <div class="profit-value" id="fundingProfit">-</div>
+            </div>
+          </div>
+          <div class="profit-item">
+            <div class="profit-icon">📊</div>
+            <div class="profit-content">
+              <div class="profit-label">波動率套利 (Volatility)</div>
+              <div class="profit-value" id="volatilityProfit">-</div>
+            </div>
+          </div>
+        </div>
+        <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.1);">
+          <div class="stats-grid" style="grid-template-columns: repeat(2, 1fr);">
+            <div class="stat-item">
+              <div class="stat-label">交易手續費</div>
+              <div class="stat-value red" id="tradingFees">-</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">淨盈虧</div>
+              <div class="stat-value" id="netProfit">-</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 最近交易明細 -->
+      <div class="card">
+        <h2 class="card-title">📋 最近交易明細</h2>
+        <div id="tradesHistory" class="loading">
+          正在加載...
+        </div>
+      </div>
+    </div>
+
+    <!-- 頁面 3: Evolution -->
+    <div id="evolution" class="page">
+      <div class="card">
+        <h2 class="card-title">🧬 自動進化狀態</h2>
+        <div id="evolutionStatus" class="loading">
+          正在加載...
+        </div>
+      </div>
+
+      <!-- 當前系統指標 -->
+      <div class="card">
+        <h2 class="card-title">📊 當前系統指標</h2>
+        <div class="evolution-metrics">
+          <div class="metric-card">
+            <div class="metric-label">夏普比率</div>
+            <div class="metric-value" id="metricSharpe">-</div>
+            <div class="metric-trend" id="metricSharpeTrend"></div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">最大回撤</div>
+            <div class="metric-value" id="metricDrawdown">-</div>
+            <div class="metric-trend" id="metricDrawdownTrend"></div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">勝率</div>
+            <div class="metric-value" id="metricWinRate">-</div>
+            <div class="metric-trend" id="metricWinRateTrend"></div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">總收益</div>
+            <div class="metric-value" id="metricProfit">-</div>
+            <div class="metric-trend" id="metricProfitTrend"></div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">交易次數</div>
+            <div class="metric-value" id="metricTrades">-</div>
+            <div class="metric-trend" id="metricTradesTrend"></div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">盈虧比</div>
+            <div class="metric-value" id="metricProfitFactor">-</div>
+            <div class="metric-trend" id="metricProfitFactorTrend"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 15天進化決策數據曲線 -->
+      <div class="card">
+        <h2 class="card-title">📈 進化決策數據分析（最近15天）</h2>
+        <p style="color: #999; font-size: 0.9em; margin-bottom: 20px;">
+          系統每15天根據以下指標決定是否需要進化優化
+        </p>
+        
+        <div class="charts-grid">
+          <!-- 勝率曲線 -->
+          <div class="chart-container">
+            <h3 class="chart-title">📊 勝率趨勢</h3>
+            <canvas id="chartWinRate"></canvas>
+          </div>
+
+          <!-- 夏普比率曲線 -->
+          <div class="chart-container">
+            <h3 class="chart-title">📈 夏普比率趨勢</h3>
+            <canvas id="chartSharpe"></canvas>
+          </div>
+
+          <!-- 最大回撤曲線 -->
+          <div class="chart-container">
+            <h3 class="chart-title">📉 最大回撤趨勢</h3>
+            <canvas id="chartDrawdown"></canvas>
+          </div>
+
+          <!-- 總收益曲線 -->
+          <div class="chart-container">
+            <h3 class="chart-title">💰 累計收益趨勢</h3>
+            <canvas id="chartProfit"></canvas>
+          </div>
+
+          <!-- 盈虧比曲線 -->
+          <div class="chart-container">
+            <h3 class="chart-title">⚖️ 盈虧比趨勢</h3>
+            <canvas id="chartProfitFactor"></canvas>
+          </div>
+
+          <!-- 交易次數曲線 -->
+          <div class="chart-container">
+            <h3 class="chart-title">🔄 交易次數趨勢</h3>
+            <canvas id="chartTrades"></canvas>
+          </div>
+        </div>
+
+        <div style="margin-top: 20px; padding: 15px; background: rgba(33, 150, 243, 0.1); border-radius: 8px; border-left: 4px solid #2196F3;">
+          <strong style="color: #64B5F6;">💡 進化觸發條件：</strong>
+          <ul style="margin: 10px 0 0 20px; color: #E0E0E0; line-height: 1.8;">
+            <li>勝率 < 50% 或持續下降</li>
+            <li>夏普比率 < 1.0 或持續惡化</li>
+            <li>回撤 > 8% 或持續擴大</li>
+            <li>盈虧比 < 1.5 或持續下降</li>
+            <li>交易次數異常（過多或過少）</li>
+            <li>收益率低於預期或停滯不前</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- 進化歷史記錄 -->
+      <div class="card">
+        <h2 class="card-title">📜 進化歷史記錄</h2>
+        <div id="evolutionHistory">
+          正在加載...
+        </div>
+      </div>
+
+      <!-- 進化日誌 -->
+      <div class="card">
+        <h2 class="card-title">📝 進化日誌</h2>
+        <div id="evolutionLogs" class="log-container">
+          正在加載...
+        </div>
+      </div>
+    </div>
+
+    <!-- 頁面 4: 策略配置 -->
+    <div id="strategy" class="page">
+      <!-- 策略狀態總覽 -->
+      <div class="card">
+        <h2 class="card-title">⚡ 策略運行狀態</h2>
+        <div id="strategyStatus" class="loading">
+          正在加載...
+        </div>
+        <div style="text-align: center; margin-top: 20px;">
+          <button class="btn" onclick="startStrategy()">啟動策略</button>
+          <button class="btn btn-danger" onclick="stopStrategy()">停止策略</button>
+        </div>
+      </div>
+
+      <!-- 四輪驅動策略面板 -->
+      <div class="card">
+        <h2 class="card-title">🚗 四輪驅動策略矩陣</h2>
+        <p style="color: #999; font-size: 0.9em; margin-bottom: 20px;">
+          系統會根據市場狀態自動切換策略，可能同時運行多個策略
+        </p>
+        <div class="strategy-matrix">
+          <div class="strategy-card" id="strategy-sniper">
+            <div class="strategy-icon">🎯</div>
+            <div class="strategy-name">趨勢狙擊</div>
+            <div class="strategy-name-en">Sniper</div>
+            <div class="strategy-status">
+              <span class="status-badge">待機</span>
+            </div>
+            <div class="strategy-info">
+              <div class="strategy-condition">ADX > 25 + 巨鯨信號</div>
+              <div class="strategy-stats">
+                <span>交易: <strong id="sniper-trades">0</strong></span>
+                <span>盈虧: <strong id="sniper-pnl" class="green">+0</strong></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="strategy-card" id="strategy-grid">
+            <div class="strategy-icon">📊</div>
+            <div class="strategy-name">網格套利</div>
+            <div class="strategy-name-en">Grid</div>
+            <div class="strategy-status">
+              <span class="status-badge">待機</span>
+            </div>
+            <div class="strategy-info">
+              <div class="strategy-condition">震盪市場 + 波動穩定</div>
+              <div class="strategy-stats">
+                <span>網格: <strong id="grid-levels">0</strong> 層</span>
+                <span>盈虧: <strong id="grid-pnl" class="green">+0</strong></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="strategy-card" id="strategy-funding">
+            <div class="strategy-icon">💰</div>
+            <div class="strategy-name">資金費套利</div>
+            <div class="strategy-name-en">Funding Rate</div>
+            <div class="strategy-status">
+              <span class="status-badge">待機</span>
+            </div>
+            <div class="strategy-info">
+              <div class="strategy-condition">費率 > 0.05%</div>
+              <div class="strategy-stats">
+                <span>費率: <strong id="funding-rate">0.01%</strong></span>
+                <span>收益: <strong id="funding-income" class="green">+0</strong></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="strategy-card" id="strategy-volatility">
+            <div class="strategy-icon">⚡</div>
+            <div class="strategy-name">波動率套利</div>
+            <div class="strategy-name-en">Volatility</div>
+            <div class="strategy-status">
+              <span class="status-badge">待機</span>
+            </div>
+            <div class="strategy-info">
+              <div class="strategy-condition">波動率異常</div>
+              <div class="strategy-stats">
+                <span>波動: <strong id="volatility-index">15%</strong></span>
+                <span>盈虧: <strong id="volatility-pnl" class="green">+0</strong></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI 實時活動面板 -->
+      <div class="card">
+        <h2 class="card-title">🤖 AI 實時活動</h2>
+        <div class="ai-activity-header">
+          <div class="ai-status-indicator">
+            <div class="status-dot active"></div>
+            <span>AI 運行中</span>
+          </div>
+          <div class="ai-stats">
+            <span id="aiActionCount">0</span> 項活動
+          </div>
+        </div>
+        <div class="ai-activity-scroll" id="aiActivityScroll">
+          <div class="ai-activity-item">
+            <div class="ai-activity-time">--:--:--</div>
+            <div class="ai-activity-content">正在連接 AI 系統...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 當前持倉總覽 -->
+      <div class="card">
+        <h2 class="card-title">📦 當前持倉總覽</h2>
+        <div class="holding-summary">
+          <div class="holding-item">
+            <div class="holding-label">持有幣種</div>
+            <div class="holding-value" id="holdingCount">0</div>
+          </div>
+          <div class="holding-item">
+            <div class="holding-label">總持倉量</div>
+            <div class="holding-value" id="holdingTotal">0 USDT</div>
+          </div>
+          <div class="holding-item">
+            <div class="holding-label">多頭倉位</div>
+            <div class="holding-value green" id="holdingLong">0 USDT</div>
+          </div>
+          <div class="holding-item">
+            <div class="holding-label">空頭倉位</div>
+            <div class="holding-value red" id="holdingShort">0 USDT</div>
+          </div>
+        </div>
+        <div id="holdingList" class="holding-list">
+          <!-- 詳細持倉列表 -->
+        </div>
+      </div>
+    </div>
+
+    <!-- 頁面 5: 風控中心 -->
+    <div id="risk" class="page">
+      <div class="card">
+        <h2 class="card-title">風控狀態</h2>
+        <div id="riskStatus" class="loading">
+          正在加載...
+        </div>
+      </div>
+
+      <!-- 風控實時活動面板 -->
+      <div class="card">
+        <h2 class="card-title">🛡️ 風控實時巡檢</h2>
+        <div class="risk-activity-header">
+          <div class="risk-status-indicator">
+            <div class="status-dot active"></div>
+            <span id="guardianStatus">Guardian 運行中</span>
+          </div>
+          <div class="risk-stats">
+            <span id="riskCheckCount">0</span> 次巡檢
+          </div>
+        </div>
+        <div class="risk-activity-scroll" id="riskActivityScroll">
+          <div class="risk-activity-item">
+            <div class="risk-activity-time">--:--:--</div>
+            <div class="risk-activity-content">正在連接風控系統...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 系統維護狀態 -->
+      <div class="card">
+        <h2 class="card-title">🔧 系統維護</h2>
+        <div class="maintenance-status">
+          <div class="maintenance-stats">
+            <div class="maintenance-stat-item">
+              <span class="maintenance-label">維護狀態:</span>
+              <span class="maintenance-value" id="maintenanceRunning">運行中</span>
+            </div>
+            <div class="maintenance-stat-item">
+              <span class="maintenance-label">上次清理:</span>
+              <span class="maintenance-value" id="lastCleanup">-</span>
+            </div>
+            <div class="maintenance-stat-item">
+              <span class="maintenance-label">系統健康:</span>
+              <span class="maintenance-value" id="systemHealth">良好</span>
+            </div>
+          </div>
+          <div class="maintenance-actions">
+            <button class="btn btn-small" onclick="cleanDeadPositions()">清理死倉</button>
+            <button class="btn btn-small" onclick="cleanGarbage()">清理垃圾</button>
+            <button class="btn btn-small" onclick="checkSystemHealth()">健康檢查</button>
+          </div>
+        </div>
+        <div class="maintenance-logs" id="maintenanceLogs">
+          <h3 style="font-size: 0.9em; color: #90CAF9; margin: 15px 0 10px;">最近維護記錄:</h3>
+          <div id="maintenanceLogsList" style="max-height: 200px; overflow-y: auto;">
+            正在加載...
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="text-align: center;">
+        <h2 class="card-title">緊急控制</h2>
+        <button class="btn panic-btn" onclick="panicButton()">🚨 PANIC BUTTON 🚨</button>
+        <p style="margin-top: 15px; color: #f44336;">
+          ⚠️ 點擊將立即平倉所有持倉並停止交易
+        </p>
+      </div>
+    </div>
+
+    <!-- 頁面 6: 賬戶操作 -->
+    <div id="account" class="page">
+      <!-- API 密鑰管理 -->
+      <div class="card">
+        <h2 class="card-title">🔑 API 密鑰管理</h2>
+        <div class="api-management">
+          <div class="api-status" id="apiStatus">
+            <div class="api-status-item">
+              <span class="api-label">幣安 API:</span>
+              <span class="api-value" id="apiKeyStatus">未配置</span>
+            </div>
+            <div class="api-status-item">
+              <span class="api-label">權限:</span>
+              <span class="api-value" id="apiPermissions">-</span>
+            </div>
+            <div class="api-status-item">
+              <span class="api-label">測試網:</span>
+              <span class="api-value" id="apiTestnet">-</span>
+            </div>
+          </div>
+          <button class="btn" onclick="showApiKeyModal()">配置 API 密鑰</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">📧 邮箱认证（用于报告/通知）</h2>
+        <div class="api-management">
+          <div class="api-status">
+            <div class="api-status-item">
+              <span class="api-label">状态:</span>
+              <span class="api-value" id="emailStatus">未绑定</span>
+            </div>
+            <div class="api-status-item">
+              <span class="api-label">用途:</span>
+              <span class="api-value">日报/周报/告警</span>
+            </div>
+            <div class="api-status-item">
+              <span class="api-label">保存:</span>
+              <span class="api-value">仅内存（重启需重填）</span>
+            </div>
+          </div>
+          <button class="btn" onclick="showEmailModal()">绑定邮箱</button>
+        </div>
+        <p style="color:#999; font-size:0.9em; margin-top:10px;">
+          建议使用“应用专用密码/授权码”（常见为16位），不要使用邮箱登录密码。
+        </p>
+      </div>
+
+      <!-- 智能幣池管理 -->
+      <div class="card">
+        <h2 class="card-title">🎯 智能幣池管理（前40強）</h2>
+        <p style="color: #999; font-size: 0.9em; margin-bottom: 15px;">
+          AI 從前40個優質幣種中自動選擇最佳交易機會，最多同時操作5個幣種
+        </p>
+        
+        <div class="coin-pool-header">
+          <div class="pool-stats">
+            <div class="pool-stat-item">
+              <span>幣池總數</span>
+              <strong id="poolTotal">40</strong>
+            </div>
+            <div class="pool-stat-item">
+              <span>AI 推薦</span>
+              <strong id="poolRecommended" class="green">0</strong>
+            </div>
+            <div class="pool-stat-item">
+              <span>當前持倉</span>
+              <strong id="poolHolding" class="blue">0</strong>
+            </div>
+            <div class="pool-stat-item">
+              <span>可用插槽</span>
+              <strong id="poolAvailable">5</strong>
+            </div>
+          </div>
+          <button class="btn btn-small" onclick="refreshCoinPool()">🔄 刷新幣池</button>
+        </div>
+
+        <div class="coin-pool-table" id="coinPoolTable">
+          正在加載幣池數據...
+        </div>
+      </div>
+
+      <!-- 外倉管理 -->
+      <div class="card">
+        <h2 class="card-title">🔄 外倉管理</h2>
+        <p style="color: #999; font-size: 0.9em; margin-bottom: 15px;">
+          管理非機器人開倉的外部倉位，一鍵接管並由機器人智能消化
+        </p>
+
+        <div class="external-position-summary">
+          <div class="external-stats">
+            <div class="external-stat-item">
+              <span>機器人倉位</span>
+              <strong id="robotPositions" class="blue">0</strong>
+            </div>
+            <div class="external-stat-item">
+              <span>外部倉位</span>
+              <strong id="externalPositions" class="orange">0</strong>
+            </div>
+            <div class="external-stat-item">
+              <span>正在消化</span>
+              <strong id="digestingPositions" class="green">0</strong>
+            </div>
+            <div class="external-stat-item">
+              <span>已完成</span>
+              <strong id="completedPositions">0</strong>
+            </div>
+          </div>
+          <button class="btn btn-small" onclick="scanExternalPositions()">🔍 掃描外倉</button>
+        </div>
+
+        <!-- 外倉列表 -->
+        <div id="externalPositionList" style="margin-top: 15px;">
+          <div style="text-align:center;padding:20px;color:#666;">
+            點擊「掃描外倉」開始檢測
+          </div>
+        </div>
+
+        <!-- 接管策略選擇（隱藏，掃描後顯示） -->
+        <div id="takeoverControls" style="display:none; margin-top:15px; padding:15px; background:rgba(33,150,243,0.1); border-radius:8px;">
+          <h4 style="color:#64B5F6; margin-bottom:10px;">接管設置</h4>
+          <div class="takeover-options">
+            <div class="option-group">
+              <label style="color:#999;">消化策略:</label>
+              <select id="digestStrategy" class="form-input" style="width:200px;">
+                <option value="grid">網格消化（推薦）</option>
+                <option value="close">直接平倉</option>
+                <option value="hedge">對沖策略</option>
+              </select>
+            </div>
+            <div class="option-group">
+              <label style="display:flex;align-items:center;gap:8px;color:#999;">
+                <input type="checkbox" id="autoDigest" checked>
+                自動消化
+              </label>
+            </div>
+          </div>
+          <button class="btn" onclick="takeoverAllExternal()" style="margin-top:10px;">
+            ✅ 接管所有外倉
+          </button>
+        </div>
+      </div>
+
+      <!-- 當前持倉 -->
+      <div class="card">
+        <h2 class="card-title">📊 當前持倉</h2>
+        <div id="positionsList" class="loading">
+          正在加載...
+        </div>
+      </div>
+    </div>
+
+      </div>
+    </div>
+
+    <nav class="bottom-nav" aria-label="navigation">
+      <button class="nav-btn active" onclick="showPage(event, 'overview')">
+        <span class="nav-ico">⌂</span>
+        <span class="nav-txt">总览</span>
+      </button>
+      <button class="nav-btn" onclick="showPage(event, 'performance')">
+        <span class="nav-ico">▦</span>
+        <span class="nav-txt">曲线</span>
+      </button>
+      <button class="nav-btn" onclick="showPage(event, 'strategy')">
+        <span class="nav-ico">⚡</span>
+        <span class="nav-txt">策略</span>
+      </button>
+      <button class="nav-btn" onclick="showPage(event, 'risk')">
+        <span class="nav-ico">🛡</span>
+        <span class="nav-txt">风控</span>
+      </button>
+      <button class="nav-btn" onclick="showPage(event, 'account')">
+        <span class="nav-ico">☰</span>
+        <span class="nav-txt">操作</span>
+      </button>
+    </nav>
+
+    <!-- API 密鑰配置彈窗 -->
+    <div id="apiKeyModal" class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>🔑 配置幣安 API 密鑰</h3>
+          <span class="modal-close" onclick="closeApiKeyModal()">&times;</span>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label>API Key:</label>
+            <input type="text" id="inputApiKey" class="form-input" placeholder="輸入您的幣安 API Key">
+          </div>
+          <div class="form-group">
+            <label>API Secret:</label>
+            <input type="password" id="inputApiSecret" class="form-input" placeholder="輸入您的幣安 API Secret">
+          </div>
+          <div class="form-group">
+            <label>
+              <input type="checkbox" id="inputTestnet"> 使用測試網（推薦先測試）
+            </label>
+          </div>
+          <div class="modal-notice">
+            <strong>⚠️ 安全提示：</strong>
+            <ul>
+              <li>請確保 API 權限僅包含「讀取」和「現貨與槓桿交易」</li>
+              <li>不要開啟「提現」權限</li>
+              <li>建議先使用測試網驗證功能</li>
+              <li>API 密鑰將加密存儲在服務器端</li>
+            </ul>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" onclick="closeApiKeyModal()">取消</button>
+          <button class="btn" onclick="saveApiKey()">保存並測試</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="emailModal" class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>📧 绑定邮箱（用于报告/通知）</h3>
+          <button class="modal-close" onclick="closeEmailModal()">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label>邮箱账号</label>
+            <input type="email" id="inputEmailUser" placeholder="例如：xxx@qq.com">
+          </div>
+          <div class="form-group">
+            <label>16位授权码 / 应用专用密码</label>
+            <input type="password" id="inputEmailPassword" placeholder="例如：16位授权码">
+          </div>
+          <div class="form-group">
+            <label>收件人邮箱</label>
+            <input type="email" id="inputEmailTo" placeholder="例如：xxx@gmail.com">
+          </div>
+          <div class="form-group">
+            <label>SMTP Host（可选）</label>
+            <input type="text" id="inputEmailHost" placeholder="例如：smtp.qq.com">
+          </div>
+          <div class="form-group">
+            <label>SMTP Port（可选）</label>
+            <input type="number" id="inputEmailPort" placeholder="例如：465 或 587">
+          </div>
+          <div class="modal-notice">
+            <strong>⚠️ 安全提示：</strong>
+            <ul>
+              <li>建议使用邮箱的“应用专用密码/授权码”（常见为16位）</li>
+              <li>本地模式仅内存保存，重启后需重新填写</li>
+            </ul>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" onclick="closeEmailModal()">取消</button>
+          <button class="btn" onclick="saveEmail()">保存</button>
+        </div>
+      </div>
+    </div>
+
+    <aside class="drawer" id="settingsDrawer" aria-hidden="true">
+      <div class="drawer-header">
+        <div class="drawer-title">配置面板</div>
+        <button class="icon-btn" id="closeSettings" type="button">×</button>
+      </div>
+      <div class="drawer-body">
+        <div class="drawer-section">
+          <div class="drawer-section-title">预算与资金</div>
+          <div id="drawerBudget"></div>
+        </div>
+        <div class="drawer-section">
+          <div class="drawer-section-title">利润隔离</div>
+          <div id="drawerProfitIsolation"></div>
+        </div>
+        <div class="drawer-section">
+          <div class="drawer-section-title">当前页配置</div>
+          <div id="drawerPage"></div>
+        </div>
+        <div class="drawer-section">
+          <div class="drawer-section-title">显示密度</div>
+          <div style="display:flex; gap:10px; align-items:center;">
+            <input id="cardHeightRange" type="range" min="190" max="320" step="10" value="240" />
+            <div id="cardHeightLabel" style="color: rgba(255,255,255,0.72); font-size: 0.9em; min-width: 48px; text-align: right;">240</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <div id="cardModal" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-card-header">
+          <div class="drawer-title" id="modalTitle">详情</div>
+          <button class="icon-btn" id="closeModal" type="button">×</button>
+        </div>
+        <div class="modal-card-body" id="modalBody"></div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <p>我们的版本 · Stay Safe. Trade Smart.</p>
+      <p style="margin-top: 10px; font-size: 0.9em;">
+        最後更新: <span id="lastUpdateFooter">-</span>
+      </p>
+    </div>
+  </div>
+
+  <script>
+    // 自动检测 API 地址
+    const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    // 如果是本地环境，使用 localhost:3001
+    // 如果是远程环境，使用相对路径（通过 Nginx 代理 /api）
+    const API_BASE = isLocal ? 'http://localhost:3001' : '';
+    let currentPage = 'overview';
+    let refreshInterval = null;
+
+    const toNumber = (value) => {
+      const raw = (value ?? '').toString();
+      const match = raw.match(/[+-]?\d+(\.\d+)?/);
+      const n = match ? parseFloat(match[0]) : NaN;
+      return Number.isFinite(n) ? n : 0;
+    };
+
+    const formatNumber = (value, decimals = 2) => {
+      const n = Number(value);
+      if (!Number.isFinite(n)) return '-';
+      return n.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    };
+
+    const setVariantClass = (el, baseClass, variant) => {
+      if (!el) return;
+      el.className = `${baseClass}${variant ? ` ${variant}` : ''}`;
+    };
+
+    const setSignedValue = (id, value, unit = 'USDT', decimals = 2) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const n = toNumber(value);
+      const sign = n > 0 ? '+' : '';
+      el.textContent = `${sign}${formatNumber(n, decimals)}${unit ? ` ${unit}` : ''}`;
+      setVariantClass(el, 'stat-value', n > 0 ? 'pos' : n < 0 ? 'neg' : 'neu');
+    };
+
+    const setPlainValue = (id, text, variant = '') => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = text;
+      setVariantClass(el, 'stat-value', variant);
+    };
+
+    const setText = (id, text) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = text;
+    };
+
+    const setOnline = (ok, text = '') => {
+      const pill = document.getElementById('onlinePill');
+      const label = document.getElementById('onlineText');
+      if (pill) pill.classList.toggle('offline', !ok);
+      if (label) label.textContent = text || (ok ? 'ONLINE' : 'OFFLINE');
+    };
+
+    const setHealthVariant = (id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const t = (el.textContent || '').trim();
+      if (t.includes('✅') || t.includes('🟢') || t.includes('正常')) return setVariantClass(el, 'stat-value', 'ok');
+      if (t.includes('❌') || t.includes('异常') || t.includes('異常')) return setVariantClass(el, 'stat-value', 'bad');
+      if (t.includes('🟡') || t.includes('⚠')) return setVariantClass(el, 'stat-value', 'warn');
+      return setVariantClass(el, 'stat-value', 'neu');
+    };
+
+    const openDrawer = () => {
+      document.body.classList.add('drawer-open');
+      const drawer = document.getElementById('settingsDrawer');
+      if (drawer) drawer.setAttribute('aria-hidden', 'false');
+    };
+
+    const closeDrawer = () => {
+      document.body.classList.remove('drawer-open');
+      const drawer = document.getElementById('settingsDrawer');
+      if (drawer) drawer.setAttribute('aria-hidden', 'true');
+    };
+
+    const openCardModal = (card) => {
+      const modal = document.getElementById('cardModal');
+      const modalTitle = document.getElementById('modalTitle');
+      const modalBody = document.getElementById('modalBody');
+      if (!modal || !modalTitle || !modalBody || !card) return;
+
+      const titleEl = card.querySelector('.card-title');
+      modalTitle.textContent = (titleEl?.childNodes?.[0]?.textContent || titleEl?.textContent || '详情').trim();
+
+      const bodyEl = card.querySelector('.card-body') || card;
+      const clone = bodyEl.cloneNode(true);
+      clone.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
+      modalBody.innerHTML = '';
+      modalBody.appendChild(clone);
+
+      document.body.classList.add('modal-open');
+    };
+
+    const closeCardModal = () => {
+      document.body.classList.remove('modal-open');
+      const modalBody = document.getElementById('modalBody');
+      if (modalBody) modalBody.innerHTML = '';
+    };
+
+    const initCardChrome = () => {
+      document.querySelectorAll('.card').forEach((card) => {
+        const titleEl = card.querySelector(':scope > .card-title');
+        if (!titleEl) return;
+
+        if (!titleEl.querySelector('.card-actions')) {
+          const actions = document.createElement('span');
+          actions.className = 'card-actions';
+
+          const expandBtn = document.createElement('button');
+          expandBtn.type = 'button';
+          expandBtn.className = 'icon-btn';
+          expandBtn.textContent = '⤢';
+          expandBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            openCardModal(card);
+          });
+
+          const collapseBtn = document.createElement('button');
+          collapseBtn.type = 'button';
+          collapseBtn.className = 'icon-btn';
+          collapseBtn.textContent = '▾';
+          collapseBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            card.classList.toggle('collapsed');
+          });
+
+          actions.appendChild(expandBtn);
+          actions.appendChild(collapseBtn);
+          titleEl.appendChild(actions);
+        }
+
+        if (!card.querySelector(':scope > .card-body')) {
+          const body = document.createElement('div');
+          body.className = 'card-body';
+          let node = titleEl.nextSibling;
+          while (node) {
+            const next = node.nextSibling;
+            body.appendChild(node);
+            node = next;
+          }
+          card.appendChild(body);
+        }
+      });
+    };
+
+    const movedCards = new Map();
+
+    const getCardTitle = (card) => (card.querySelector('.card-title')?.textContent || '').trim();
+
+    const moveCard = (card, host, moveType) => {
+      if (!card || !host) return;
+      if (movedCards.has(card)) return;
+      movedCards.set(card, { parent: card.parentElement, next: card.nextElementSibling, type: moveType });
+      host.appendChild(card);
+    };
+
+    const restoreCardsByType = (type) => {
+      Array.from(movedCards.entries()).forEach(([card, meta]) => {
+        if (meta.type !== type) return;
+        const parent = meta.parent;
+        if (!parent) return;
+        if (meta.next && meta.next.parentElement === parent) parent.insertBefore(card, meta.next);
+        else parent.appendChild(card);
+        movedCards.delete(card);
+      });
+    };
+
+    const assignOverviewSlots = () => {
+      const overviewCards = Array.from(document.querySelectorAll('#overview .card'));
+      overviewCards.forEach((c) => {
+        const t = getCardTitle(c);
+        if (t.includes('賬戶狀態')) c.dataset.slot = 'account';
+        else if (t.includes('市場指標')) c.dataset.slot = 'market';
+        else if (t.includes('Guardian')) c.dataset.slot = 'guardian';
+        else if (t.includes('系统健康')) c.dataset.slot = 'health';
+      });
+    };
+
+    const initGlobalDrawerCards = () => {
+      return;
+    };
+
+    const pinAiCardToOverview = () => {
+      return;
+    };
+
+    const refreshPageDrawerCards = () => {
+      return;
+    };
+
+    const initDensityControls = () => {
+      const range = document.getElementById('cardHeightRange');
+      const label = document.getElementById('cardHeightLabel');
+      if (!range || !label) return;
+
+      const saved = Number(localStorage.getItem('cardHeight') || '');
+      const initial = Number.isFinite(saved) && saved >= 190 && saved <= 320 ? saved : 240;
+      document.documentElement.style.setProperty('--card-h', `${initial}px`);
+      range.value = String(initial);
+      label.textContent = String(initial);
+
+      range.addEventListener('input', () => {
+        const v = Number(range.value);
+        if (!Number.isFinite(v)) return;
+        document.documentElement.style.setProperty('--card-h', `${v}px`);
+        label.textContent = String(v);
+        localStorage.setItem('cardHeight', String(v));
+      });
+    };
+
+    const initUI = () => {
+      initCardChrome();
+      initDensityControls();
+
+      const openBtn = document.getElementById('openSettings');
+      const closeBtn = document.getElementById('closeSettings');
+      const closeModalBtn = document.getElementById('closeModal');
+      const modal = document.getElementById('cardModal');
+
+      if (openBtn) openBtn.addEventListener('click', openDrawer);
+      if (closeBtn) closeBtn.addEventListener('click', closeDrawer);
+      if (closeModalBtn) closeModalBtn.addEventListener('click', closeCardModal);
+      if (modal) {
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) closeCardModal();
+        });
+      }
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeCardModal();
+          closeDrawer();
+        }
+      });
+    };
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initUI);
+    } else {
+      initUI();
+    }
+
+    // 切換頁面
+    function showPage(evt, pageName) {
+      currentPage = pageName;
+      
+      // 更新導航按鈕
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('active');
+      });
+      if (evt && evt.target) {
+        evt.target.classList.add('active');
+      } else {
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          const onclick = btn.getAttribute('onclick') || '';
+          if (onclick.includes(`'${pageName}'`)) btn.classList.add('active');
+        });
+      }
+
+      // 更新頁面顯示
+      document.querySelectorAll('.page').forEach(page => {
+        page.classList.remove('active');
+      });
+      document.getElementById(pageName).classList.add('active');
+
+      // 加載對應數據
+      loadPageData(pageName);
+    }
+
+    // 加載頁面數據
+    async function loadPageData(pageName) {
+      switch(pageName) {
+        case 'overview':
+          await loadOverview();
+          break;
+        case 'performance':
+          await loadPerformance();
+          break;
+        case 'evolution':
+          await loadEvolution();
+          break;
+        case 'strategy':
+          await loadStrategy();
+          break;
+        case 'risk':
+          await loadRisk();
+          break;
+        case 'account':
+          await loadApiStatus();
+          await loadCoinPool();
+          await scanExternalPositions(); // 自動掃描外倉
+          await loadPositions();
+          break;
+      }
+    }
+
+    // 加載實盤總覽
+    async function loadOverview() {
+      try {
+        const response = await fetch(`${API_BASE}/api/status`);
+        const data = await response.json();
+        setOnline(true);
+
+        const equityValue = toNumber(data.equity);
+        document.getElementById('equity').textContent = `${formatNumber(equityValue, 2)} USDT`;
+        setVariantClass(document.getElementById('equity'), 'stat-value', 'info');
+
+        setSignedValue('dailyPnl', data.dailyPnlUSDT || 0, 'USDT', 2);
+        setSignedValue('unrealizedPnl', data.unrealizedPnl || 0, 'USDT', 2);
+        setPlainValue('positionsCount', String(data.positionsCount ?? '-'), 'info');
+
+        const adxValue = toNumber(data.indicators?.adx);
+        document.getElementById('adx').textContent = formatNumber(adxValue, 2);
+        setVariantClass(document.getElementById('adx'), 'stat-value', adxValue >= 25 ? 'info' : adxValue >= 18 ? 'neu' : 'neu');
+
+        const rsiValue = toNumber(data.indicators?.rsi);
+        document.getElementById('rsi').textContent = formatNumber(rsiValue, 2);
+        setVariantClass(document.getElementById('rsi'), 'stat-value', rsiValue <= 30 ? 'pos' : rsiValue >= 70 ? 'neg' : 'info');
+
+        const trendText = String(data.indicators?.trend ?? '-');
+        document.getElementById('trend').textContent = trendText;
+        const trendLower = trendText.toLowerCase();
+        setVariantClass(
+          document.getElementById('trend'),
+          'stat-value',
+          trendLower.includes('up') ? 'pos' : trendLower.includes('down') ? 'neg' : trendLower.includes('side') || trendLower.includes('range') ? 'warn' : 'neu'
+        );
+
+        const fundingText = String(data.indicators?.fundingRate ?? '-');
+        document.getElementById('fundingRate').textContent = fundingText;
+        const fundingAbs = Math.abs(toNumber(fundingText));
+        setVariantClass(document.getElementById('fundingRate'), 'stat-value', fundingAbs >= 0.02 ? 'warn' : 'neu');
+
+        const careLevel = document.getElementById('careLevel');
+        careLevel.textContent = data.careLevel;
+        careLevel.className = 'care-level ' + data.careLevel;
+        setText('guardianTop', String(data.careLevel || '-'));
+
+        await loadHealthPanel();
+        if (document.getElementById('aiActivityScroll') || document.getElementById('aiActivityScrollOverview')) await loadAiActivity();
+        await loadBudgetPanel();
+        await loadProfitIsolationPanel();
+        updateLastUpdate();
+      } catch (error) {
+        console.error('加載總覽失敗:', error);
+        setOnline(false);
+      }
+    }
+
+    async function loadHealthPanel() {
+      try {
+        const res = await fetch(`${API_BASE}/api/dashboard/overview`);
+        const data = await res.json();
+        const onlineOk = !!data.services?.binance && !!data.services?.strategy && !!data.services?.guardian;
+        setOnline(onlineOk);
+        const okText = (v) => v ? '✅ 正常' : '❌ 异常';
+        document.getElementById('healthBinance').textContent = okText(!!data.services?.binance);
+        document.getElementById('healthStrategy').textContent = okText(!!data.services?.strategy);
+        document.getElementById('healthGuardian').textContent = okText(!!data.services?.guardian);
+        document.getElementById('healthReduceOnly').textContent = data.strategy?.reduceOnlyMode ? '🟡 开启' : '🟢 关闭';
+        const fuse = data.strategy?.protections?.superFuse;
+        const waterline = data.strategy?.protections?.waterline;
+        document.getElementById('healthFuse').textContent = fuse ? JSON.stringify(fuse).slice(0, 120) : '-';
+        document.getElementById('healthWaterline').textContent = waterline ? JSON.stringify(waterline).slice(0, 120) : '-';
+        document.getElementById('healthOrders').textContent = String(data.counts?.activeOrdersEstimated ?? '-');
+
+        setHealthVariant('healthBinance');
+        setHealthVariant('healthStrategy');
+        setHealthVariant('healthGuardian');
+        setHealthVariant('healthReduceOnly');
+        setVariantClass(document.getElementById('healthOrders'), 'stat-value', 'info');
+      } catch (e) {
+        setOnline(false);
+      }
+    }
+
+    // 加載實盤曲線
+    async function loadPerformance() {
+      try {
+        const response = await fetch(`${API_BASE}/api/trading/summary`);
+        const data = await response.json();
+
+        // 🆕 添加容错处理和默认值
+        const todayPnL = parseFloat(data.todayPnL || 0);
+        const winRate = data.winRate || '0%';
+        const fundingIncome = parseFloat(data.fundingIncome || 0);
+        const tradesCount = parseInt(data.tradesCount || 0);
+        const breakdown = data.breakdown || { trendSniper: 0, gridCashFlow: 0, fundingRate: 0, volatility: 0 };
+        const tradingFees = parseFloat(data.tradingFees || 0);
+
+        // 更新今日統計
+        setSignedValue('todayPnL', todayPnL, 'USDT', 2);
+        
+        document.getElementById('winRate').textContent = winRate;
+        setVariantClass(document.getElementById('winRate'), 'stat-value', 'info');
+        setSignedValue('fundingIncome', fundingIncome, 'USDT', 2);
+        setPlainValue('tradesCount', String(tradesCount), 'info');
+
+        // 更新四輪驅動收益
+        const updateProfitValue = (id, value) => {
+          const elem = document.getElementById(id);
+          const val = parseFloat(value || 0);
+          elem.textContent = val >= 0 ? `+${val.toFixed(2)} USDT` : `${val.toFixed(2)} USDT`;
+          elem.className = 'profit-value ' + (val > 0 ? 'pos' : val < 0 ? 'neg' : 'neu');
+        };
+
+        updateProfitValue('trendProfit', breakdown.trendSniper);
+        updateProfitValue('gridProfit', breakdown.gridCashFlow);
+        updateProfitValue('fundingProfit', breakdown.fundingRate);
+        updateProfitValue('volatilityProfit', breakdown.volatility);
+        
+        document.getElementById('tradingFees').textContent = `-${tradingFees.toFixed(2)} USDT`;
+        setVariantClass(document.getElementById('tradingFees'), 'stat-value', 'warn');
+        
+        const netProfit = todayPnL - tradingFees;
+        setSignedValue('netProfit', netProfit, 'USDT', 2);
+
+        // 更新交易明細
+        const tradesContainer = document.getElementById('tradesHistory');
+        
+        if (data.recentTrades.length === 0) {
+          tradesContainer.innerHTML = `
+            <div class="empty-positions">
+              <div class="empty-positions-icon">📋</div>
+              <p style="font-size: 1.1em; margin-bottom: 10px;">今日暫無交易</p>
+              <p style="font-size: 0.9em; color: #777;">系統運行中，等待交易信號...</p>
+            </div>
+          `;
+        } else {
+          let tableHTML = `
+            <table class="trades-table">
+              <thead>
+                <tr>
+                  <th>時間</th>
+                  <th>貨幣</th>
+                  <th>類型</th>
+                  <th>方向</th>
+                  <th>價格</th>
+                  <th>數量</th>
+                  <th>盈虧</th>
+                  <th>策略</th>
+                </tr>
+              </thead>
+              <tbody>
+          `;
+
+          data.recentTrades.forEach(trade => {
+            const sideClass = trade.side === 'buy' ? 'trade-buy' : 'trade-sell';
+            const pnlClass = trade.pnl >= 0 ? 'pnl-positive' : 'pnl-negative';
+            const pnlText = trade.pnl >= 0 ? `+${trade.pnl.toFixed(2)}` : trade.pnl.toFixed(2);
+            
+            let typeClass = 'type-trend';
+            if (trade.strategy === 'grid') typeClass = 'type-grid';
+            else if (trade.strategy === 'funding') typeClass = 'type-funding';
+            else if (trade.strategy === 'volatility') typeClass = 'type-volatility';
+            
+            const strategyNames = {
+              'trend': '趨勢狙擊',
+              'grid': '網格',
+              'funding': '資金費',
+              'volatility': '波動率'
+            };
+
+            tableHTML += `
+              <tr>
+                <td style="color: #aaa; font-size: 0.85em;">${trade.time}</td>
+                <td class="symbol-cell">
+                  <span class="symbol-badge" style="font-size: 0.85em; padding: 3px 10px;">${trade.symbol}</span>
+                </td>
+                <td>${trade.type === 'open' ? '開倉' : '平倉'}</td>
+                <td class="${sideClass}">${trade.side === 'buy' ? '買入' : '賣出'}</td>
+                <td style="font-family: monospace;">$${trade.price.toFixed(2)}</td>
+                <td>${trade.amount.toFixed(4)}</td>
+                <td class="${pnlClass}" style="font-weight: 600;">${pnlText} USDT</td>
+                <td>
+                  <span class="trade-type-badge ${typeClass}">
+                    ${strategyNames[trade.strategy] || trade.strategy}
+                  </span>
+                </td>
+              </tr>
+            `;
+          });
+
+          tableHTML += `
+              </tbody>
+            </table>
+          `;
+
+          tradesContainer.innerHTML = tableHTML;
+        }
+
+      } catch (error) {
+        console.error('加載交易明細失敗:', error);
+        document.getElementById('tradesHistory').innerHTML = `
+          <div class="empty-positions">
+            <div class="empty-positions-icon">⚠️</div>
+            <p style="color: #f44336;">加載失敗: ${error.message}</p>
+          </div>
+        `;
+      }
+    }
+
+    // 加載 Evolution
+    async function loadEvolution() {
+      try {
+        const safeFetch = async (url) => {
+          try {
+            const r = await fetch(url);
+            return await r.json();
+          } catch {
+            return null;
+          }
+        };
+
+        const [evoStatus, strategyStatus, tradingSummary, evoLogs] = await Promise.all([
+          safeFetch(`${API_BASE}/api/evolution/status`),
+          safeFetch(`${API_BASE}/api/strategy/status`),
+          safeFetch(`${API_BASE}/api/trading/summary`),
+          safeFetch(`${API_BASE}/api/evolution/logs`)
+        ]);
+
+        const enabled = !!evoStatus?.enabled;
+        const evoRunning = !!evoStatus?.isRunning;
+        const lastAppliedAt = evoStatus?.lastAppliedAt ? new Date(evoStatus.lastAppliedAt).toLocaleString('zh-CN') : '—';
+        const lastParamCount = Array.isArray(evoStatus?.lastParameters) ? evoStatus.lastParameters.length : 0;
+
+        const stats = strategyStatus?.stats || {};
+        const totalTrades = Number(stats.totalTrades || 0);
+        const totalProfit = Number(stats.totalProfit || 0);
+        const winTrades = Number(stats.winTrades || 0);
+        const lossTrades = Number(stats.lossTrades || 0);
+        const closedTrades = winTrades + lossTrades;
+        const winRate = closedTrades > 0 ? (winTrades / closedTrades) * 100 : 0;
+
+        const rawDrawdown = Number(stats.drawdown || 0);
+        const drawdownPct = Math.abs(rawDrawdown) <= 1.2 ? rawDrawdown * 100 : rawDrawdown;
+
+        const summaryWinRate = typeof tradingSummary?.winRate === 'string' ? tradingSummary.winRate : '—';
+        const todayPnL = Number(tradingSummary?.todayPnL || 0);
+
+        const applyLogs = Array.isArray(evoLogs?.logs) ? evoLogs.logs : [];
+        const applyCount = applyLogs.filter((l) => l?.type === 'apply').length;
+
+        const evoStatusEl = document.getElementById('evolutionStatus');
+        if (evoStatusEl) {
+          evoStatusEl.innerHTML = `
+            <div class="stats-grid">
+              <div class="stat-item">
+                <div class="stat-label">自動進化</div>
+                <div class="stat-value ${enabled ? '' : 'red'}">${enabled ? '已启用' : '未启用'}</div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-label">Agent 狀態</div>
+                <div class="stat-value ${evoRunning ? '' : 'red'}">${evoRunning ? '運行中' : '未運行'}</div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-label">進化次數</div>
+                <div class="stat-value">${applyCount}</div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-label">最後應用</div>
+                <div class="stat-value" style="font-size:0.95em;">${lastAppliedAt}</div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-label">參數項</div>
+                <div class="stat-value">${lastParamCount}</div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-label">今日勝率</div>
+                <div class="stat-value">${summaryWinRate}</div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-label">今日收益</div>
+                <div class="stat-value ${todayPnL >= 0 ? '' : 'red'}">${todayPnL >= 0 ? '+' : ''}${formatNumber(todayPnL, 2)} USDT</div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-label">總交易</div>
+                <div class="stat-value">${totalTrades}</div>
+              </div>
+            </div>
+          `;
+        }
+
+        setText('metricSharpe', '—');
+        setText('metricDrawdown', `${formatNumber(drawdownPct, 2)}%`);
+        setText('metricWinRate', `${formatNumber(winRate, 2)}%`);
+        setText('metricProfit', `${formatNumber(totalProfit, 2)} USDT`);
+        setText('metricTrades', String(totalTrades));
+        setText('metricProfitFactor', 'N/A');
+
+        const historyContainer = document.getElementById('evolutionHistory');
+        if (historyContainer) {
+          if (applyLogs.length === 0) {
+            historyContainer.innerHTML = `<div style="text-align:center;padding:18px;color:#999;">暫無進化記錄</div>`;
+          } else {
+            historyContainer.innerHTML = applyLogs.slice().reverse().map((l) => {
+              const t = l?.timestamp ? new Date(l.timestamp).toLocaleString('zh-CN') : '—';
+              const reason = String(l?.reason || 'evolution');
+              const params = l?.parameters && typeof l.parameters === 'object' ? Object.keys(l.parameters) : [];
+              return `
+                <div style="padding:12px;border:1px solid rgba(255,255,255,0.10);border-radius:12px;background:rgba(0,0,0,0.18);margin-bottom:10px;">
+                  <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;">
+                    <div style="color:rgba(255,255,255,0.88);font-weight:650;">${reason}</div>
+                    <div style="color:rgba(255,255,255,0.55);font-size:0.9em;">${t}</div>
+                  </div>
+                  <div style="margin-top:10px;color:rgba(255,255,255,0.70);font-size:0.9em;">參數：${params.length ? params.join(', ') : '—'}</div>
+                </div>
+              `;
+            }).join('');
+          }
+        }
+
+        const logsContainer = document.getElementById('evolutionLogs');
+        if (logsContainer) {
+          if (applyLogs.length === 0) {
+            logsContainer.innerHTML = `<p style="color:#aaa;text-align:center;padding:20px;">暂无进化日志</p>`;
+          } else {
+            logsContainer.innerHTML = applyLogs.slice().reverse().map((l) => {
+              const t = l?.timestamp ? new Date(l.timestamp).toLocaleString('zh-CN') : '—';
+              const reason = String(l?.reason || 'evolution');
+              return `<div class="log-line" style="color: rgba(160,245,160,0.88);">[${t}] apply: ${reason}</div>`;
+            }).join('');
+          }
+        }
+
+        await loadEvolutionCharts();
+      } catch (error) {
+        console.error('加載 Evolution 失敗:', error);
+        // 显示错误信息
+        document.getElementById('evolutionStatus').innerHTML = `
+          <div style="text-align:center;padding:20px;color:#f44336;">
+            加载失败，请刷新页面重试
+          </div>
+        `;
+      }
+    }
+
+    // 加載策略
+    async function loadStrategy() {
+      try {
+        const [configRes, statusRes] = await Promise.all([
+          fetch(`${API_BASE}/api/strategies`),
+          fetch(`${API_BASE}/api/strategy/status`)
+        ]);
+
+        const config = await configRes.json();
+        const status = await statusRes.json();
+
+        // 更新策略總覽
+        document.getElementById('strategyStatus').innerHTML = `
+          <div class="stats-grid">
+            <div class="stat-item">
+              <div class="stat-label">運行狀態</div>
+              <div class="stat-value ${config.isRunning ? '' : 'red'}">${config.isRunning ? '運行中' : '已停止'}</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">主要策略</div>
+              <div class="stat-value">${status.currentMode ? (status.currentMode === 'sniper' ? '趨勢狙擊' : '網格套利') : 'N/A'}</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">總交易</div>
+              <div class="stat-value">${status.stats.totalTrades || 0}</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">總盈虧</div>
+              <div class="stat-value ${status.stats.totalProfit >= 0 ? '' : 'red'}">${status.stats.totalProfit >= 0 ? '+' : ''}${(status.stats.totalProfit || 0).toFixed(2)} USDT</div>
+            </div>
+          </div>
+        `;
+
+        // 更新策略矩陣狀態
+        await updateStrategyMatrix(status);
+
+        // 加載 AI 活動
+        await loadAiActivity();
+        
+        // 加載持倉總覽
+        await loadHoldingSummary();
+
+      } catch (error) {
+        console.error('加載策略失敗:', error);
+      }
+    }
+
+    // 更新策略矩陣狀態
+    async function updateStrategyMatrix(status) {
+      if (!status.strategies) return;
+
+      const strategies = status.strategies;
+
+      // Sniper 策略
+      const sniperCard = document.getElementById('strategy-sniper');
+      if (strategies.sniper.active) {
+        sniperCard.className = 'strategy-card active';
+        sniperCard.querySelector('.status-badge').textContent = '🔥 工作中';
+      } else {
+        sniperCard.className = 'strategy-card standby';
+        sniperCard.querySelector('.status-badge').textContent = '待機';
+      }
+      document.getElementById('sniper-trades').textContent = strategies.sniper.trades || 0;
+      const sniperPnl = strategies.sniper.pnl || 0;
+      document.getElementById('sniper-pnl').textContent = (sniperPnl >= 0 ? '+' : '') + sniperPnl.toFixed(2);
+      document.getElementById('sniper-pnl').className = sniperPnl >= 0 ? 'green' : 'red';
+
+      // Grid 策略
+      const gridCard = document.getElementById('strategy-grid');
+      if (strategies.grid.active) {
+        gridCard.className = 'strategy-card active';
+        gridCard.querySelector('.status-badge').textContent = '🔥 工作中';
+      } else {
+        gridCard.className = 'strategy-card standby';
+        gridCard.querySelector('.status-badge').textContent = '待機';
+      }
+      document.getElementById('grid-levels').textContent = strategies.grid.levels || 0;
+      const gridPnl = strategies.grid.pnl || 0;
+      document.getElementById('grid-pnl').textContent = (gridPnl >= 0 ? '+' : '') + gridPnl.toFixed(2);
+      document.getElementById('grid-pnl').className = gridPnl >= 0 ? 'green' : 'red';
+
+      // Funding 策略
+      const fundingCard = document.getElementById('strategy-funding');
+      if (strategies.funding.active) {
+        fundingCard.className = 'strategy-card active';
+        fundingCard.querySelector('.status-badge').textContent = '🔥 工作中';
+      } else {
+        fundingCard.className = 'strategy-card standby';
+        fundingCard.querySelector('.status-badge').textContent = '待機';
+      }
+      document.getElementById('funding-rate').textContent = ((strategies.funding.rate || 0) * 100).toFixed(4) + '%';
+      const fundingIncome = strategies.funding.income || 0;
+      document.getElementById('funding-income').textContent = (fundingIncome >= 0 ? '+' : '') + fundingIncome.toFixed(2);
+      document.getElementById('funding-income').className = fundingIncome >= 0 ? 'green' : 'red';
+
+      // Volatility 策略
+      const volatilityCard = document.getElementById('strategy-volatility');
+      if (strategies.volatility.active) {
+        volatilityCard.className = 'strategy-card active';
+        volatilityCard.querySelector('.status-badge').textContent = '🔥 工作中';
+      } else {
+        volatilityCard.className = 'strategy-card standby';
+        volatilityCard.querySelector('.status-badge').textContent = '待機';
+      }
+      document.getElementById('volatility-index').textContent = (strategies.volatility.index || 0).toFixed(1) + '%';
+      const volatilityPnl = strategies.volatility.pnl || 0;
+      document.getElementById('volatility-pnl').textContent = (volatilityPnl >= 0 ? '+' : '') + volatilityPnl.toFixed(2);
+      document.getElementById('volatility-pnl').className = volatilityPnl >= 0 ? 'green' : 'red';
+    }
+
+    // 加載 AI 實時活動
+    async function loadAiActivity() {
+      try {
+        const response = await fetch(`${API_BASE}/api/ai/activity?limit=30`);
+        const data = await response.json();
+
+        // 更新活動計數
+        const countText = String(data.count ?? 0);
+        const countEl = document.getElementById('aiActionCount');
+        if (countEl) countEl.textContent = countText;
+        const countElOverview = document.getElementById('aiActionCountOverview');
+        if (countElOverview) countElOverview.textContent = countText;
+
+        // 渲染活動列表
+        const rendered = (data.activities || []).map(activity => {
+          let badgeClass = '';
+          let badgeText = '';
+          
+          switch(activity.badge) {
+            case 'whale':
+              badgeClass = 'badge-whale';
+              badgeText = '🐋 巨鯨';
+              break;
+            case 'bullish':
+              badgeClass = 'badge-bullish';
+              badgeText = '📈 看漲';
+              break;
+            case 'bearish':
+              badgeClass = 'badge-bearish';
+              badgeText = '📉 看跌';
+              break;
+            case 'order':
+              badgeClass = 'badge-order';
+              badgeText = '💼 訂單';
+              break;
+            default:
+              badgeClass = 'badge-order';
+              badgeText = '⚠️ 警告';
+          }
+
+          return `
+            <div class="ai-activity-item ${activity.type}">
+              <div class="ai-activity-time">${activity.time}</div>
+              <div class="ai-activity-content">
+                <span class="ai-badge ${badgeClass}">${badgeText}</span>
+                ${activity.message}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const scrollDiv = document.getElementById('aiActivityScroll');
+        if (scrollDiv) scrollDiv.innerHTML = rendered;
+        const scrollDivOverview = document.getElementById('aiActivityScrollOverview');
+        if (scrollDivOverview) scrollDivOverview.innerHTML = rendered;
+      } catch (error) {
+        console.error('加載 AI 活動失敗:', error);
+        const fallback = `
+          <div class="ai-activity-item alert">
+            <div class="ai-activity-time">--:--:--</div>
+            <div class="ai-activity-content">無法連接 AI 系統</div>
+          </div>
+        `;
+        const scrollDiv = document.getElementById('aiActivityScroll');
+        if (scrollDiv) scrollDiv.innerHTML = fallback;
+        const scrollDivOverview = document.getElementById('aiActivityScrollOverview');
+        if (scrollDivOverview) scrollDivOverview.innerHTML = fallback;
+      }
+    }
+
+    // 加載持倉總覽
+    async function loadHoldingSummary() {
+      try {
+        const response = await fetch(`${API_BASE}/api/holdings/summary`);
+        const data = await response.json();
+
+        // 更新統計數據
+        document.getElementById('holdingCount').textContent = data.count;
+        document.getElementById('holdingTotal').textContent = data.total.toFixed(2) + ' USDT';
+        document.getElementById('holdingLong').textContent = data.long.toFixed(2) + ' USDT';
+        document.getElementById('holdingShort').textContent = data.short.toFixed(2) + ' USDT';
+
+        // 渲染持倉列表
+        const holdingList = document.getElementById('holdingList');
+        if (data.holdings.length === 0) {
+          holdingList.innerHTML = '<div style="text-align:center;color:#666;padding:20px;">暫無持倉</div>';
+        } else {
+          holdingList.innerHTML = data.holdings.map(holding => `
+            <div class="holding-card">
+              <div class="holding-card-symbol">${holding.symbol}</div>
+              <div class="holding-card-info">
+                <span>${holding.side === 'long' ? '多' : '空'}</span>
+                <span>${holding.amount.toFixed(4)}</span>
+              </div>
+              <div class="holding-card-info">
+                <span>名義價值</span>
+                <span>${Math.abs(holding.notional).toFixed(2)} USDT</span>
+              </div>
+              <div class="holding-card-info">
+                <span>未實現盈虧</span>
+                <span class="${holding.unrealizedPnl >= 0 ? 'green' : 'red'}">
+                  ${holding.unrealizedPnl >= 0 ? '+' : ''}${holding.unrealizedPnl.toFixed(2)} USDT
+                </span>
+              </div>
+            </div>
+          `).join('');
+        }
+
+      } catch (error) {
+        console.error('加載持倉總覽失敗:', error);
+      }
+    }
+
+    // 加載風控
+    async function loadRisk() {
+      try {
+        const response = await fetch(`${API_BASE}/api/risk/status`);
+        const data = await response.json();
+
+        document.getElementById('riskStatus').innerHTML = `
+          <div class="stats-grid">
+            <div class="stat-item">
+              <div class="stat-label">Care Level</div>
+              <div class="care-level ${data.careLevel}">${data.careLevel}</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">當前回撤</div>
+              <div class="stat-value red">${data.currentDrawdown}</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">總暴露</div>
+              <div class="stat-value">${data.exposure.gross} USDT</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">淨暴露</div>
+              <div class="stat-value">${data.exposure.net} USDT</div>
+            </div>
+          </div>
+        `;
+
+        // 加載風控實時活動
+        await loadRiskActivity();
+
+        // 加載系統維護狀態
+        await loadMaintenanceStatus();
+
+      } catch (error) {
+        console.error('加載風控失敗:', error);
+      }
+    }
+
+    // 加載風控實時活動
+    async function loadRiskActivity() {
+      try {
+        const response = await fetch(`${API_BASE}/api/risk/activity?limit=40`);
+        const data = await response.json();
+
+        // 更新 Guardian 狀態
+        const guardianStatusText = data.guardianStatus === 'running' ? 'Guardian 運行中' : 'Guardian 已停止';
+        document.getElementById('guardianStatus').textContent = guardianStatusText;
+
+        // 更新巡檢計數
+        document.getElementById('riskCheckCount').textContent = data.count;
+
+        // 渲染活動列表
+        const scrollDiv = document.getElementById('riskActivityScroll');
+        scrollDiv.innerHTML = data.activities.map(activity => {
+          let badgeClass = '';
+          let badgeText = '';
+          
+          switch(activity.badge) {
+            case 'check':
+              badgeClass = 'badge-check';
+              badgeText = '✓ 正常';
+              break;
+            case 'warning':
+              badgeClass = 'badge-warning';
+              badgeText = '⚠ 警告';
+              break;
+            case 'danger':
+              badgeClass = 'badge-danger';
+              badgeText = '🚨 嚴重';
+              break;
+            case 'action':
+              badgeClass = 'badge-action';
+              badgeText = '→ 動作';
+              break;
+            case 'info':
+              badgeClass = 'badge-info';
+              badgeText = 'ℹ 信息';
+              break;
+            default:
+              badgeClass = 'badge-info';
+              badgeText = 'ℹ 信息';
+          }
+
+          return `
+            <div class="risk-activity-item ${activity.type}">
+              <div class="risk-activity-time">${activity.time}</div>
+              <div class="risk-activity-content">
+                <span class="risk-badge ${badgeClass}">${badgeText}</span>
+                ${activity.message}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+      } catch (error) {
+        console.error('加載風控活動失敗:', error);
+        document.getElementById('riskActivityScroll').innerHTML = `
+          <div class="risk-activity-item danger">
+            <div class="risk-activity-time">--:--:--</div>
+            <div class="risk-activity-content">無法連接風控系統</div>
+          </div>
+        `;
+      }
+    }
+
+    // 加載持倉
+    async function loadPositions() {
+      try {
+        const response = await fetch(`${API_BASE}/api/positions`);
+        const data = await response.json();
+
+        const container = document.getElementById('positionsList');
+        
+        if (data.positions.length === 0) {
+          container.innerHTML = `
+            <div class="empty-positions">
+              <div class="empty-positions-icon">📊</div>
+              <p style="font-size: 1.1em; margin-bottom: 10px;">當前無持倉</p>
+              <p style="font-size: 0.9em; color: #777;">系統運行中，等待交易信號...</p>
+            </div>
+          `;
+        } else {
+          // 創建表格
+          let tableHTML = `
+            <table class="positions-table">
+              <thead>
+                <tr>
+                  <th>貨幣</th>
+                  <th>方向</th>
+                  <th>即時價格</th>
+                  <th>持倉數量</th>
+                  <th>入場價格</th>
+                  <th>未實現盈虧</th>
+                  <th>盈虧比例</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody>
+          `;
+
+          data.positions.forEach(p => {
+            const pnlClass = p.unrealizedPnl >= 0 ? 'pnl-positive' : 'pnl-negative';
+            const pnlIcon = p.unrealizedPnl >= 0 ? '📈' : '📉';
+            const sideClass = p.side === 'long' ? 'side-long' : 'side-short';
+            const sideText = p.side === 'long' ? '做多 LONG' : '做空 SHORT';
+            
+            tableHTML += `
+              <tr>
+                <td class="symbol-cell">
+                  <span class="symbol-badge">${p.symbol}</span>
+                </td>
+                <td>
+                  <span class="side-badge ${sideClass}">${sideText}</span>
+                </td>
+                <td class="price-cell">
+                  $${parseFloat(p.markPrice).toFixed(2)}
+                </td>
+                <td style="font-weight: 600;">
+                  ${parseFloat(p.contracts).toFixed(4)}
+                </td>
+                <td style="color: #aaa;">
+                  $${parseFloat(p.entryPrice).toFixed(2)}
+                </td>
+                <td class="${pnlClass}">
+                  ${pnlIcon} ${parseFloat(p.unrealizedPnl).toFixed(2)} USDT
+                </td>
+                <td class="${pnlClass}">
+                  ${parseFloat(p.percentage).toFixed(2)}%
+                </td>
+                <td>
+                  <div class="position-actions">
+                    <button class="action-btn action-btn-close" onclick="closePosition('${p.symbol}')">
+                      平倉
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          });
+
+          tableHTML += `
+              </tbody>
+            </table>
+          `;
+
+          container.innerHTML = tableHTML;
+        }
+      } catch (error) {
+        console.error('加載持倉失敗:', error);
+        const container = document.getElementById('positionsList');
+        container.innerHTML = `
+          <div class="empty-positions">
+            <div class="empty-positions-icon">⚠️</div>
+            <p style="color: #f44336;">加載失敗: ${error.message}</p>
+            <p style="font-size: 0.9em; color: #777; margin-top: 10px;">請檢查後端服務是否正常運行</p>
+          </div>
+        `;
+      }
+    }
+
+    // 平倉操作
+    async function closePosition(symbol) {
+      if (confirm(`確定要平倉 ${symbol} 嗎？`)) {
+        try {
+          const response = await fetch(`${API_BASE}/api/positions/close`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ symbol })
+          });
+          const data = await response.json();
+          alert('✅ ' + data.message);
+          loadPositions(); // 重新加載持倉
+        } catch (error) {
+          alert('❌ 平倉失敗: ' + error.message);
+        }
+      }
+    }
+
+    // 操作按鈕
+    async function startStrategy() {
+      if (confirm('確定要啟動策略嗎？')) {
+        try {
+          const response = await fetch(`${API_BASE}/api/strategy/start`, {
+            method: 'POST'
+          });
+          const data = await response.json();
+          alert(data.message);
+          loadStrategy();
+        } catch (error) {
+          alert('操作失敗: ' + error.message);
+        }
+      }
+    }
+
+    async function stopStrategy() {
+      if (confirm('確定要停止策略嗎？')) {
+        try {
+          const response = await fetch(`${API_BASE}/api/strategy/stop`, {
+            method: 'POST'
+          });
+          const data = await response.json();
+          alert(data.message);
+          loadStrategy();
+        } catch (error) {
+          alert('操作失敗: ' + error.message);
+        }
+      }
+    }
+
+    async function panicButton() {
+      if (confirm('⚠️ 警告：這將立即平倉所有持倉！\n\n確定要執行嗎？')) {
+        if (confirm('⚠️ 最後確認：真的要執行 PANIC 嗎？')) {
+          try {
+            const response = await fetch(`${API_BASE}/api/risk/panic`, {
+              method: 'POST'
+            });
+            const data = await response.json();
+            alert('✅ ' + data.message);
+          } catch (error) {
+            alert('❌ 操作失敗: ' + error.message);
+          }
+        }
+      }
+    }
+
+    function updateLastUpdate() {
+      const now = new Date().toLocaleString('zh-TW');
+      document.querySelectorAll('#lastUpdate, #lastUpdateFooter').forEach((el) => {
+        el.textContent = now;
+      });
+    }
+
+    let autoRefreshEnabled = true;
+    function toggleAutoRefresh() {
+      const toggle = document.getElementById('autoRefreshToggle');
+      autoRefreshEnabled = !!(toggle && toggle.checked);
+    }
+
+    function manualRefresh() {
+      loadPageData(currentPage);
+    }
+
+    async function loadBudgetPanel() {
+      try {
+        const [budgetRes, statusRes] = await Promise.all([
+          fetch(`${API_BASE}/api/budget`),
+          fetch(`${API_BASE}/api/strategy/status`)
+        ]);
+        const budgetData = await budgetRes.json();
+        const strategyStatus = await statusRes.json();
+
+        const settings = budgetData.settings || {};
+        const enabled = !!settings.enabled;
+        const totalBudget = settings.totalBudgetUSDT ?? '';
+        const reservePercent = settings.reservePercent ?? '';
+        const targetCoins = settings.targetCoins ?? 1;
+        const perCoinPercents = settings.perCoinPercents || {};
+
+        const enabledEl = document.getElementById('budgetEnabled');
+        const totalEl = document.getElementById('totalBudgetUSDT');
+        const reserveEl = document.getElementById('reservePercent');
+        if (enabledEl) enabledEl.checked = enabled;
+        if (totalEl) totalEl.value = totalBudget === null ? '' : totalBudget;
+        if (reserveEl) reserveEl.value = reservePercent === null ? '' : reservePercent;
+        const targetEl = document.getElementById('targetCoins');
+        if (targetEl) targetEl.value = String(targetCoins || 1);
+
+        document.getElementById('effectiveBudgetUSDT').textContent = budgetData.effectiveBudgetUSDT ? `${budgetData.effectiveBudgetUSDT} USDT` : '-';
+        document.getElementById('equityBudgetUSDT').textContent = budgetData.equity ? `${budgetData.equity} USDT` : '-';
+        document.getElementById('budgetUpdatedAt').textContent = settings.updatedAt || '-';
+
+        const coinStates = strategyStatus?.multiCoin?.coinStates || [];
+        const rows = coinStates.map(c => {
+          const key = String(c.symbol || '').replace('/', '').toUpperCase();
+          const v = perCoinPercents[key] ?? '';
+          const pct = v === '' ? '' : (Number(v) * 100).toFixed(2);
+          return `
+            <tr>
+              <td>${c.symbol}</td>
+              <td><input data-coin-key="${key}" class="budgetPercentInput" type="number" min="0" step="0.0001" value="${v}" style="width:160px; padding:8px; border-radius:8px; border:1px solid rgba(255,255,255,0.12); background:rgba(0,0,0,0.25); color:#fff;" /></td>
+              <td>${pct === '' ? '-' : pct}</td>
+            </tr>
+          `;
+        }).join('');
+        const tbody = document.getElementById('budgetCoinTable');
+        if (tbody) {
+          tbody.innerHTML = rows || `<tr><td colspan="3" style="text-align:center; opacity:0.7; padding:14px;">暂无币种（策略未启用或未进入多币模式）</td></tr>`;
+        }
+
+      } catch (e) {
+        const tbody = document.getElementById('budgetCoinTable');
+        if (tbody) tbody.innerHTML = `<tr><td colspan="3" style="text-align:center; opacity:0.7; padding:14px;">加载失败</td></tr>`;
+      }
+    }
+
+    async function saveBudgetSettings() {
+      try {
+        const enabled = !!document.getElementById('budgetEnabled')?.checked;
+        const totalBudgetUSDT = document.getElementById('totalBudgetUSDT')?.value;
+        const reservePercent = document.getElementById('reservePercent')?.value;
+        const inputs = Array.from(document.querySelectorAll('.budgetPercentInput'));
+        const perCoinPercents = {};
+        inputs.forEach(inp => {
+          const key = inp.getAttribute('data-coin-key');
+          const v = inp.value;
+          if (!key) return;
+          if (v === '' || v === null || v === undefined) return;
+          perCoinPercents[key] = Number(v);
+        });
+        const payload = {
+          enabled,
+          totalBudgetUSDT: totalBudgetUSDT === '' ? null : Number(totalBudgetUSDT),
+          reservePercent: reservePercent === '' ? null : Number(reservePercent),
+          targetCoins: Number(document.getElementById('targetCoins')?.value || 1),
+          perCoinPercents
+        };
+        const res = await fetch(`${API_BASE}/api/budget`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        const statusEl = document.getElementById('budgetSaveStatus');
+        if (res.ok) {
+          if (statusEl) statusEl.textContent = '✅ 保存成功';
+          await loadBudgetPanel();
+        } else {
+          if (statusEl) statusEl.textContent = '❌ 保存失败：' + (data.error || 'unknown');
+        }
+      } catch (e) {
+        const statusEl = document.getElementById('budgetSaveStatus');
+        if (statusEl) statusEl.textContent = '❌ 保存失败：' + e.message;
+      }
+    }
+
+    async function loadProfitIsolationPanel() {
+      try {
+        const res = await fetch(`${API_BASE}/api/profit-isolation/status`);
+        const data = await res.json();
+        const available = !!data.available;
+        const status = data.status || {};
+
+        const enabledEl = document.getElementById('profitIsolationEnabled');
+        const rateEl = document.getElementById('profitIsolationRate');
+        const minEl = document.getElementById('profitIsolationMinTransfer');
+        if (enabledEl) enabledEl.checked = available ? !!status.enabled : false;
+        if (rateEl) rateEl.value = available ? (status.rate ?? 0.6) : '';
+        if (minEl) minEl.value = available ? (status.minTransferUSDT ?? 20) : '';
+
+        const totalEl = document.getElementById('profitIsolationTotal');
+        const lastEl = document.getElementById('profitIsolationLastRun');
+        if (totalEl) totalEl.textContent = available ? `${Number(status.isolatedTotalUSDT || 0).toFixed(2)} USDT` : '-';
+        if (lastEl) lastEl.textContent = available ? (status.lastRunAt || '-') : '-';
+
+        const msgEl = document.getElementById('profitIsolationStatus');
+        if (msgEl) {
+          msgEl.textContent = available ? '' : '未启用该模块（请确认后端已加载 ProfitIsolator）';
+        }
+      } catch (e) {
+        const msgEl = document.getElementById('profitIsolationStatus');
+        if (msgEl) msgEl.textContent = '加载失败：' + e.message;
+      }
+    }
+
+    async function saveProfitIsolationSettings() {
+      try {
+        const enabled = !!document.getElementById('profitIsolationEnabled')?.checked;
+        const rate = Number(document.getElementById('profitIsolationRate')?.value);
+        const minTransferUSDT = Number(document.getElementById('profitIsolationMinTransfer')?.value);
+        const res = await fetch(`${API_BASE}/api/profit-isolation/settings`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ enabled, rate, minTransferUSDT })
+        });
+        const data = await res.json();
+        const msgEl = document.getElementById('profitIsolationStatus');
+        if (!res.ok) {
+          if (msgEl) msgEl.textContent = '保存失败：' + (data.error || 'unknown');
+          return;
+        }
+        if (msgEl) msgEl.textContent = '✅ 保存成功';
+        await loadProfitIsolationPanel();
+      } catch (e) {
+        const msgEl = document.getElementById('profitIsolationStatus');
+        if (msgEl) msgEl.textContent = '保存失败：' + e.message;
+      }
+    }
+
+    async function runProfitIsolationNow() {
+      try {
+        const res = await fetch(`${API_BASE}/api/profit-isolation/run`, { method: 'POST' });
+        const data = await res.json();
+        const msgEl = document.getElementById('profitIsolationStatus');
+        if (!res.ok) {
+          if (msgEl) msgEl.textContent = '执行失败：' + (data.error || 'unknown');
+          return;
+        }
+        const action = data.result?.action || 'done';
+        if (msgEl) msgEl.textContent = action === 'transfer' ? `✅ 已隔离 ${data.result.amountUSDT} USDT` : `ℹ️ 未执行划转（${data.result.reason || action}）`;
+        await loadProfitIsolationPanel();
+      } catch (e) {
+        const msgEl = document.getElementById('profitIsolationStatus');
+        if (msgEl) msgEl.textContent = '执行失败：' + e.message;
+      }
+    }
+
+    // 初始化
+    loadPageData('overview');
+    
+    // 自動刷新（每 5 秒）
+    refreshInterval = setInterval(() => {
+      if (autoRefreshEnabled) loadPageData(currentPage);
+    }, 5000);
+
+    // AI 活動專用刷新（每 3 秒，僅在策略頁面時）
+    let aiRefreshInterval = setInterval(() => {
+      if (currentPage === 'strategy') {
+        loadAiActivity().catch(err => console.error('AI 活動刷新失敗:', err));
+      }
+    }, 3000);
+
+    // 風控活動專用刷新（每 2 秒，僅在風控頁面時）
+    let riskRefreshInterval = setInterval(() => {
+      if (currentPage === 'risk') {
+        loadRiskActivity().catch(err => console.error('風控活動刷新失敗:', err));
+      }
+    }, 2000);
+
+    // 策略矩陣專用刷新（每 3 秒，僅在策略頁面時）
+    let strategyRefreshInterval = setInterval(async () => {
+      if (currentPage === 'strategy') {
+        try {
+          const statusRes = await fetch(`${API_BASE}/api/strategy/status`);
+          const status = await statusRes.json();
+          await updateStrategyMatrix(status);
+        } catch (err) {
+          console.error('策略矩陣刷新失敗:', err);
+        }
+      }
+    }, 3000);
+
+    // 圖表實例存儲
+    let charts = {};
+
+    // 加載 Evolution 圖表
+    async function loadEvolutionCharts() {
+      try {
+        const safeFetch = async (url) => {
+          try {
+            const r = await fetch(url);
+            return await r.json();
+          } catch {
+            return null;
+          }
+        };
+
+        const dailyPayload = await safeFetch(`${API_BASE}/api/evolution/daily-metrics?days=15`);
+        let rawPoints = Array.isArray(dailyPayload?.metrics) ? dailyPayload.metrics : [];
+
+        if (!rawPoints.length) {
+          const profitDetails = await safeFetch(`${API_BASE}/api/profit_details`);
+          const chartData = Array.isArray(profitDetails?.chartData) ? profitDetails.chartData : [];
+          rawPoints = chartData.map((p) => ({
+            timestamp: p.timestamp,
+            equity: p.equity,
+            drawdown: null,
+            totalTrades: null
+          }));
+        }
+
+        if (!rawPoints.length) return;
+
+        const byDay = new Map();
+        rawPoints.forEach((p) => {
+          const ts = Number(p?.timestamp || 0);
+          if (!Number.isFinite(ts) || ts <= 0) return;
+          const dayKey = new Date(ts).toISOString().slice(0, 10);
+          const current = byDay.get(dayKey);
+          if (!current || Number(current.timestamp || 0) < ts) {
+            byDay.set(dayKey, { ...p, timestamp: ts });
+          }
+        });
+
+        const dayKeys = Array.from(byDay.keys()).sort().slice(-15);
+        const daily = dayKeys.map((k) => byDay.get(k));
+        const labels = dayKeys.map((k) => k.slice(5));
+
+        const equities = daily.map((p) => Number(p?.equity || 0));
+        const tradesTotal = daily.map((p) => Number(p?.totalTrades || 0));
+
+        const rawDrawdowns = daily.map((p) => {
+          const v = p?.drawdown;
+          return v === null || v === undefined ? null : Number(v);
+        });
+
+        const computedDrawdowns = (() => {
+          let peak = equities[0] || 0;
+          return equities.map((eq) => {
+            if (!Number.isFinite(eq) || eq <= 0 || !Number.isFinite(peak) || peak <= 0) return 0;
+            if (eq > peak) peak = eq;
+            return ((eq - peak) / peak) * 100;
+          });
+        })();
+
+        const drawdowns = rawDrawdowns.some((v) => Number.isFinite(v) && v !== 0)
+          ? rawDrawdowns.map((v, i) => {
+              if (!Number.isFinite(v)) return computedDrawdowns[i] || 0;
+              return Math.abs(v) <= 1.2 ? v * 100 : v;
+            })
+          : computedDrawdowns;
+
+        const profits = equities.map((eq, i) => {
+          const base = equities[0] || 0;
+          return i === 0 ? 0 : (Number.isFinite(eq) ? eq - base : 0);
+        });
+
+        const returns = [];
+        for (let i = 1; i < equities.length; i++) {
+          const prev = equities[i - 1];
+          const cur = equities[i];
+          const r = prev > 0 ? (cur - prev) / prev : 0;
+          returns.push(Number.isFinite(r) ? r : 0);
+        }
+
+        const calcSharpe = (retArr) => {
+          if (!Array.isArray(retArr) || retArr.length < 2) return 0;
+          const mean = retArr.reduce((a, b) => a + b, 0) / retArr.length;
+          const variance = retArr.reduce((sum, r) => sum + Math.pow(r - mean, 2), 0) / retArr.length;
+          const std = Math.sqrt(variance);
+          if (!Number.isFinite(std) || std === 0) return 0;
+          return (mean / std) * Math.sqrt(252);
+        };
+
+        const sharpeSeries = equities.map((_, idx) => {
+          if (idx < 2) return 0;
+          return calcSharpe(returns.slice(0, idx - 1));
+        });
+
+        const strategyStatus = await safeFetch(`${API_BASE}/api/strategy/status`);
+        const stats = strategyStatus?.stats || {};
+        const winTrades = Number(stats.winTrades || 0);
+        const lossTrades = Number(stats.lossTrades || 0);
+        const closed = winTrades + lossTrades;
+        const winRate = closed > 0 ? (winTrades / closed) * 100 : 0;
+        const winRateSeries = equities.map(() => winRate);
+
+        const tradesSeries = tradesTotal.some((v) => v > 0)
+          ? tradesTotal.map((v, i) => (i === 0 ? v : Math.max(0, v - tradesTotal[i - 1])))
+          : equities.map(() => 0);
+
+        // 圖表通用配置
+        const commonOptions = {
+          responsive: true,
+          maintainAspectRatio: true,
+          plugins: {
+            legend: {
+              display: false
+            }
+          },
+          scales: {
+            x: {
+              grid: {
+                color: 'rgba(255,255,255,0.1)'
+              },
+              ticks: {
+                color: '#999',
+                font: {
+                  size: 10
+                }
+              }
+            },
+            y: {
+              grid: {
+                color: 'rgba(255,255,255,0.1)'
+              },
+              ticks: {
+                color: '#999',
+                font: {
+                  size: 10
+                }
+              }
+            }
+          }
+        };
+
+        // 1. 勝率圖表
+        createOrUpdateChart('chartWinRate', {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [{
+              label: '勝率 (%)',
+              data: winRateSeries.map(v => Number(v.toFixed(2))),
+              borderColor: '#4CAF50',
+              backgroundColor: 'rgba(76, 175, 80, 0.1)',
+              borderWidth: 2,
+              fill: true,
+              tension: 0.4
+            }]
+          },
+          options: {
+            ...commonOptions,
+            plugins: {
+              ...commonOptions.plugins,
+              title: {
+                display: true,
+                text: '目標: > 50%',
+                color: '#999',
+                font: { size: 11 }
+              }
+            }
+          }
+        });
+
+        // 2. 夏普比率圖表
+        createOrUpdateChart('chartSharpe', {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [{
+              label: '夏普比率',
+              data: sharpeSeries.map(v => Number(v.toFixed(2))),
+              borderColor: '#2196F3',
+              backgroundColor: 'rgba(33, 150, 243, 0.1)',
+              borderWidth: 2,
+              fill: true,
+              tension: 0.4
+            }]
+          },
+          options: {
+            ...commonOptions,
+            plugins: {
+              ...commonOptions.plugins,
+              title: {
+                display: true,
+                text: '目標: > 1.0',
+                color: '#999',
+                font: { size: 11 }
+              }
+            }
+          }
+        });
+
+        // 3. 最大回撤圖表
+        createOrUpdateChart('chartDrawdown', {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [{
+              label: '最大回撤 (%)',
+              data: drawdowns.map(v => Number(v.toFixed(2))),
+              borderColor: '#f44336',
+              backgroundColor: 'rgba(244, 67, 54, 0.1)',
+              borderWidth: 2,
+              fill: true,
+              tension: 0.4
+            }]
+          },
+          options: {
+            ...commonOptions,
+            plugins: {
+              ...commonOptions.plugins,
+              title: {
+                display: true,
+                text: '目標: > -8%',
+                color: '#999',
+                font: { size: 11 }
+              }
+            }
+          }
+        });
+
+        // 4. 總收益圖表
+        createOrUpdateChart('chartProfit', {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [{
+              label: '累計收益 (USDT)',
+              data: profits.map(v => Number(v.toFixed(2))),
+              borderColor: '#FFD700',
+              backgroundColor: 'rgba(255, 215, 0, 0.1)',
+              borderWidth: 2,
+              fill: true,
+              tension: 0.4
+            }]
+          },
+          options: {
+            ...commonOptions,
+            plugins: {
+              ...commonOptions.plugins,
+              title: {
+                display: true,
+                text: '目標: 持續增長',
+                color: '#999',
+                font: { size: 11 }
+              }
+            }
+          }
+        });
+
+        // 5. 盈虧比圖表
+        createOrUpdateChart('chartProfitFactor', {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [{
+              label: '盈虧比',
+              data: equities.map(() => 0),
+              borderColor: '#9C27B0',
+              backgroundColor: 'rgba(156, 39, 176, 0.1)',
+              borderWidth: 2,
+              fill: true,
+              tension: 0.4
+            }]
+          },
+          options: {
+            ...commonOptions,
+            plugins: {
+              ...commonOptions.plugins,
+              title: {
+                display: true,
+                text: '目標: > 1.5',
+                color: '#999',
+                font: { size: 11 }
+              }
+            }
+          }
+        });
+
+        // 6. 交易次數圖表
+        createOrUpdateChart('chartTrades', {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [{
+              label: '交易次數',
+              data: tradesSeries.map(v => Number(v.toFixed(0))),
+              backgroundColor: 'rgba(255, 152, 0, 0.6)',
+              borderColor: '#FF9800',
+              borderWidth: 1
+            }]
+          },
+          options: {
+            ...commonOptions,
+            plugins: {
+              ...commonOptions.plugins,
+              title: {
+                display: true,
+                text: '目標: 適中頻率',
+                color: '#999',
+                font: { size: 11 }
+              }
+            }
+          }
+        });
+
+        const lastSharpe = sharpeSeries.length ? sharpeSeries[sharpeSeries.length - 1] : 0;
+        setText('metricSharpe', Number.isFinite(lastSharpe) ? lastSharpe.toFixed(2) : 'N/A');
+      } catch (error) {
+        console.error('加載 Evolution 圖表失敗:', error);
+      }
+    }
+
+    // 創建或更新圖表
+    function createOrUpdateChart(canvasId, config) {
+      const ctx = document.getElementById(canvasId);
+      if (!ctx) {
+        console.error('找不到畫布:', canvasId);
+        return;
+      }
+
+      // 如果圖表已存在，先銷毀
+      if (charts[canvasId]) {
+        charts[canvasId].destroy();
+      }
+
+      // 創建新圖表
+      charts[canvasId] = new Chart(ctx, config);
+    }
+
+    // ========== 幣池管理功能 ==========
+
+    // 加載幣池數據
+    async function loadCoinPool() {
+      try {
+        const response = await fetch(`${API_BASE}/api/coinpool`);
+        const data = await response.json();
+
+        // 更新統計數據
+        document.getElementById('poolTotal').textContent = data.stats.total;
+        document.getElementById('poolRecommended').textContent = data.stats.recommended;
+        
+        // 獲取當前持倉數（從持倉列表）
+        const positionsRes = await fetch(`${API_BASE}/api/positions`);
+        const positionsData = await positionsRes.json();
+        const holdingCount = positionsData.positions?.length || 0;
+        
+        document.getElementById('poolHolding').textContent = holdingCount;
+        document.getElementById('poolAvailable').textContent = Math.max(0, data.stats.maxHoldings - holdingCount);
+
+        // 渲染幣池表格
+        renderCoinPoolTable(data.pool, positionsData.positions || []);
+
+      } catch (error) {
+        console.error('加載幣池失敗:', error);
+        document.getElementById('coinPoolTable').innerHTML = `
+          <div style="text-align:center;padding:40px;color:#f44336;">
+            <div style="font-size:2em;margin-bottom:15px;">⚠️</div>
+            <div>加載幣池數據失敗</div>
+            <div style="margin-top:10px;font-size:0.9em;color:#999;">${error.message}</div>
+          </div>
+        `;
+      }
+    }
+
+    // 渲染幣池表格
+    function renderCoinPoolTable(pool, positions) {
+      const holdingSymbols = new Set(positions.map(p => p.symbol));
+      
+      const tableHTML = `
+        <table class="coin-table">
+          <thead>
+            <tr>
+              <th>排名</th>
+              <th>幣種</th>
+              <th>綜合評分</th>
+              <th>技術指標</th>
+              <th>波動率</th>
+              <th>資金費率</th>
+              <th>狀態</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${pool.map(coin => {
+              const isHolding = holdingSymbols.has(coin.symbol);
+              const scoreClass = coin.score >= 80 ? 'high' : coin.score >= 60 ? 'medium' : 'low';
+              const rowClass = isHolding ? 'holding' : coin.recommended ? 'recommended' : '';
+              
+              return `
+                <tr class="${rowClass}">
+                  <td style="font-weight:700;color:#64B5F6;">#${coin.rank}</td>
+                  <td>
+                    <span class="coin-symbol">${coin.base}</span>
+                    ${coin.recommended ? '<span class="coin-badge badge-ai">AI推薦</span>' : ''}
+                    ${isHolding ? '<span class="coin-badge badge-holding">持倉中</span>' : ''}
+                  </td>
+                  <td>
+                    <span class="coin-score ${scoreClass}">${coin.score}</span>
+                  </td>
+                  <td style="color:#90CAF9;">${coin.scores.technical}</td>
+                  <td style="color:#CE93D8;">${coin.scores.volatility}</td>
+                  <td style="color:#FFD54F;">${coin.scores.fundingRate}</td>
+                  <td style="color:#999;font-size:0.85em;">
+                    ${isHolding ? '🔵 持倉中' : coin.recommended ? '🟢 推薦' : '⚪ 待機'}
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      `;
+      
+      document.getElementById('coinPoolTable').innerHTML = tableHTML;
+    }
+
+    // 刷新幣池
+    async function refreshCoinPool() {
+      try {
+        document.getElementById('coinPoolTable').innerHTML = '<div style="text-align:center;padding:40px;color:#64B5F6;">🔄 正在刷新幣池...</div>';
+        
+        const response = await fetch(`${API_BASE}/api/coinpool/refresh`, {
+          method: 'POST'
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+          await loadCoinPool();
+        } else {
+          throw new Error('刷新失敗');
+        }
+      } catch (error) {
+        console.error('刷新幣池失敗:', error);
+        alert('刷新幣池失敗: ' + error.message);
+      }
+    }
+
+    // ========== API 密鑰管理功能 ==========
+
+    // 顯示 API 密鑰彈窗
+    function showApiKeyModal() {
+      document.getElementById('apiKeyModal').classList.add('show');
+    }
+
+    // 關閉 API 密鑰彈窗
+    function closeApiKeyModal() {
+      document.getElementById('apiKeyModal').classList.remove('show');
+    }
+
+    // 保存 API 密鑰
+    async function saveApiKey() {
+      const apiKey = document.getElementById('inputApiKey').value.trim();
+      const apiSecret = document.getElementById('inputApiSecret').value.trim();
+      const testnet = document.getElementById('inputTestnet').checked;
+
+      if (!apiKey || !apiSecret) {
+        alert('請輸入完整的 API Key 和 Secret');
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_BASE}/api/runtime/binance`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ apiKey, apiSecret, testnet })
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.error || '保存失败');
+        }
+        alert('✅ 已绑定 Binance API（仅本地运行时内存保存，重启后需重新填写）');
+        closeApiKeyModal();
+        await loadApiStatus();
+      } catch (error) {
+        console.error('保存 API 密鑰失敗:', error);
+        alert('保存失敗: ' + error.message);
+      }
+    }
+
+    // 加載 API 狀態
+    async function loadApiStatus() {
+      try {
+        const response = await fetch(`${API_BASE}/api/runtime/status`);
+        const data = await response.json();
+        const binanceConfigured = !!data.status?.binance?.configured;
+        document.getElementById('apiKeyStatus').textContent = binanceConfigured ? '已绑定' : '未绑定';
+        document.getElementById('apiPermissions').textContent = '交易 + 讀取（禁止提現）';
+        const testnet = data.status?.binance?.testnet;
+        document.getElementById('apiTestnet').textContent = testnet === null || testnet === undefined ? '-' : (testnet ? '測試網' : '實盤');
+        const emailConfigured = !!data.status?.email?.configured;
+        const emailStatusEl = document.getElementById('emailStatus');
+        if (emailStatusEl) emailStatusEl.textContent = emailConfigured ? '已绑定' : '未绑定';
+      } catch (error) {
+        document.getElementById('apiKeyStatus').textContent = '未配置';
+        document.getElementById('apiPermissions').textContent = '-';
+        document.getElementById('apiTestnet').textContent = '-';
+        const emailStatusEl = document.getElementById('emailStatus');
+        if (emailStatusEl) emailStatusEl.textContent = '未绑定';
+      }
+    }
+
+    function showEmailModal() {
+      document.getElementById('emailModal').classList.add('show');
+    }
+
+    function closeEmailModal() {
+      document.getElementById('emailModal').classList.remove('show');
+    }
+
+    async function saveEmail() {
+      const user = document.getElementById('inputEmailUser').value.trim();
+      const password = document.getElementById('inputEmailPassword').value.trim();
+      const to = document.getElementById('inputEmailTo').value.trim();
+      const host = document.getElementById('inputEmailHost').value.trim();
+      const port = document.getElementById('inputEmailPort').value.trim();
+      if (!user || !password || !to) {
+        alert('请填写：邮箱、16位授权码（或应用专用密码）、收件人');
+        return;
+      }
+      try {
+        const response = await fetch(`${API_BASE}/api/runtime/email`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ user, password, to, host: host || null, port: port ? Number(port) : null })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || '保存失败');
+        alert('✅ 邮箱已绑定（仅本地运行时内存保存，重启后需重新填写）');
+        closeEmailModal();
+        await loadApiStatus();
+      } catch (e) {
+        alert('保存失败：' + e.message);
+      }
+    }
+
+    // ========== 外倉管理功能 ==========
+
+    // 掃描外倉
+    async function scanExternalPositions() {
+      try {
+        const response = await fetch(`${API_BASE}/api/external-position/report`);
+        const data = await response.json();
+
+        // 更新統計
+        document.getElementById('robotPositions').textContent = data.robotPositions?.length || 0;
+        document.getElementById('externalPositions').textContent = data.externalPositions?.length || 0;
+        document.getElementById('digestingPositions').textContent = data.management?.digesting || 0;
+        document.getElementById('completedPositions').textContent = data.management?.completed || 0;
+
+        // 渲染外倉列表
+        renderExternalPositions(data);
+
+        // 如果有外倉，顯示接管控制
+        if (data.externalPositions && data.externalPositions.length > 0) {
+          document.getElementById('takeoverControls').style.display = 'block';
+        } else {
+          document.getElementById('takeoverControls').style.display = 'none';
+        }
+
+      } catch (error) {
+        console.error('掃描外倉失敗:', error);
+        alert('掃描外倉失敗: ' + error.message);
+      }
+    }
+
+    // 渲染外倉列表
+    function renderExternalPositions(data) {
+      const container = document.getElementById('externalPositionList');
+      
+      const allPositions = [
+        ...(data.robotPositions || []).map(p => ({ ...p, type: 'robot' })),
+        ...(data.externalPositions || []).map(p => ({ ...p, type: 'external' })),
+        ...(data.management?.managedPositions || []).map(p => ({ ...p, type: 'digesting' }))
+      ];
+
+      if (allPositions.length === 0) {
+        container.innerHTML = '<div style="text-align:center;padding:20px;color:#666;">暫無倉位</div>';
+        return;
+      }
+
+      const tableHTML = `
+        <table class="external-position-table">
+          <thead>
+            <tr>
+              <th>幣種</th>
+              <th>類型</th>
+              <th>方向</th>
+              <th>數量</th>
+              <th>入場價</th>
+              <th>未實現盈虧</th>
+              <th>狀態</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${allPositions.map(pos => {
+              const typeClass = pos.type;
+              const typeBadge = 
+                pos.type === 'robot' ? '<span class="position-badge badge-robot">機器人</span>' :
+                pos.type === 'external' ? '<span class="position-badge badge-external">外倉</span>' :
+                '<span class="position-badge badge-digesting">消化中</span>';
+              
+              const side = pos.side === 'long' ? '多' : '空';
+              const sideColor = pos.side === 'long' ? '#4CAF50' : '#f44336';
+              
+              const pnl = pos.unrealizedPnl || 0;
+              const pnlColor = pnl >= 0 ? '#4CAF50' : '#f44336';
+              
+              let statusHTML = '';
+              if (pos.type === 'digesting') {
+                const progress = pos.digestProgress || 0;
+                statusHTML = `
+                  <div class="digest-progress">
+                    <div class="progress-bar">
+                      <div class="progress-fill" style="width:${progress}%"></div>
+                    </div>
+                    <span style="color:#4CAF50;">${progress.toFixed(0)}%</span>
+                  </div>
+                `;
+              } else {
+                statusHTML = '-';
+              }
+
+              let actionHTML = '';
+              if (pos.type === 'digesting') {
+                actionHTML = `<button class="btn btn-small" onclick="releasePosition('${pos.symbol}')">釋放</button>`;
+              } else {
+                actionHTML = '-';
+              }
+
+              return `
+                <tr class="${typeClass}">
+                  <td style="font-weight:700;">${pos.symbol}</td>
+                  <td>${typeBadge}</td>
+                  <td style="color:${sideColor};">${side}</td>
+                  <td>${Math.abs(pos.contracts || pos.currentContracts || 0).toFixed(4)}</td>
+                  <td>${(pos.entryPrice || 0).toFixed(2)}</td>
+                  <td style="color:${pnlColor};">${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} USDT</td>
+                  <td>${statusHTML}</td>
+                  <td>${actionHTML}</td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      `;
+
+      container.innerHTML = tableHTML;
+    }
+
+    // 接管所有外倉
+    async function takeoverAllExternal() {
+      if (!confirm('確定要接管所有外倉嗎？\n\n機器人將使用您選擇的策略逐步消化這些倉位。')) {
+        return;
+      }
+
+      try {
+        // 獲取外倉列表
+        const reportResponse = await fetch(`${API_BASE}/api/external-position/report`);
+        const reportData = await reportResponse.json();
+
+        if (!reportData.externalPositions || reportData.externalPositions.length === 0) {
+          alert('沒有外倉需要接管');
+          return;
+        }
+
+        // 獲取選擇的策略
+        const strategy = document.getElementById('digestStrategy').value;
+        const autoDigest = document.getElementById('autoDigest').checked;
+
+        // 執行接管
+        const response = await fetch(`${API_BASE}/api/external-position/takeover`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            positions: reportData.externalPositions,
+            strategy,
+            autoDigest
+          })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+          alert(`✅ ${data.message}\n\n策略: ${strategy}\n自動消化: ${autoDigest ? '是' : '否'}`);
+          
+          // 重新掃描
+          await scanExternalPositions();
+        } else {
+          alert(`❌ 接管失敗\n\n${data.message}`);
+        }
+
+      } catch (error) {
+        console.error('接管外倉失敗:', error);
+        alert('接管外倉失敗: ' + error.message);
+      }
+    }
+
+    // 釋放倉位
+    async function releasePosition(symbol) {
+      if (!confirm(`確定要釋放 ${symbol} 的管理權嗎？\n\n釋放後該倉位將不再由機器人管理。`)) {
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_BASE}/api/external-position/release`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ symbol })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+          alert(`✅ ${data.message}`);
+          await scanExternalPositions();
+        } else {
+          alert(`❌ 釋放失敗: ${data.message}`);
+        }
+
+      } catch (error) {
+        console.error('釋放倉位失敗:', error);
+        alert('釋放倉位失敗: ' + error.message);
+      }
+    }
+
+    // ========== 系統維護功能 ==========
+
+    // 加載維護狀態
+    async function loadMaintenanceStatus() {
+      try {
+        const response = await fetch(`${API_BASE}/api/maintenance/status`);
+        const data = await response.json();
+
+        // 更新狀態
+        document.getElementById('maintenanceRunning').textContent = data.isRunning ? '運行中' : '已停止';
+        document.getElementById('maintenanceRunning').style.color = data.isRunning ? '#4CAF50' : '#f44336';
+
+        // 更新最近日誌
+        if (data.lastLogs && data.lastLogs.length > 0) {
+          const lastLog = data.lastLogs[0];
+          document.getElementById('lastCleanup').textContent = lastLog.timeFormatted;
+          
+          // 渲染日誌列表
+          renderMaintenanceLogs(data.lastLogs);
+        }
+
+        // 系統健康檢查
+        const healthResponse = await fetch(`${API_BASE}/api/maintenance/health`);
+        const healthData = await healthResponse.json();
+        
+        document.getElementById('systemHealth').textContent = 
+          healthData.status === 'HEALTHY' ? '良好' : 
+          healthData.status === 'UNHEALTHY' ? '警告' : 
+          '危險';
+        
+        document.getElementById('systemHealth').style.color = 
+          healthData.status === 'HEALTHY' ? '#4CAF50' : 
+          healthData.status === 'UNHEALTHY' ? '#FFB74D' : 
+          '#f44336';
+
+      } catch (error) {
+        console.error('加載維護狀態失敗:', error);
+      }
+    }
+
+    // 渲染維護日誌
+    function renderMaintenanceLogs(logs) {
+      const container = document.getElementById('maintenanceLogsList');
+      
+      if (!logs || logs.length === 0) {
+        container.innerHTML = '<div style="text-align:center;padding:20px;color:#999;">暫無維護記錄</div>';
+        return;
+      }
+
+      const html = logs.map(log => {
+        const typeClass = log.type.toLowerCase().replace(/_/g, '-');
+        const typeText = 
+          log.type === 'DEAD_POSITION_CLEANUP' ? '死倉清理' :
+          log.type === 'GARBAGE_CLEANUP' ? '垃圾清理' :
+          log.type === 'HEALTH_CHECK' ? '健康檢查' :
+          log.type;
+
+        return `
+          <div class="maintenance-log-item">
+            <div class="maintenance-log-time">${log.timeFormatted}</div>
+            <div>
+              <span class="maintenance-log-type ${typeClass}">${typeText}</span>
+              <span class="maintenance-log-message">${log.message}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.innerHTML = html;
+    }
+
+    // 手動清理死倉
+    async function cleanDeadPositions() {
+      if (!confirm('確定要清理死倉嗎？')) {
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_BASE}/api/maintenance/clean-dead-positions`, {
+          method: 'POST'
+        });
+        const data = await response.json();
+
+        if (data.success) {
+          alert(`✅ ${data.message}`);
+          await loadMaintenanceStatus();
+        } else {
+          throw new Error('清理失敗');
+        }
+      } catch (error) {
+        console.error('清理死倉失敗:', error);
+        alert('清理死倉失敗: ' + error.message);
+      }
+    }
+
+    // 手動清理垃圾
+    async function cleanGarbage() {
+      if (!confirm('確定要清理系統垃圾嗎？')) {
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_BASE}/api/maintenance/clean-garbage`, {
+          method: 'POST'
+        });
+        const data = await response.json();
+
+        if (data.success) {
+          const results = data.results;
+          alert(`✅ 清理完成！\n\n日誌文件: ${results.logs} 個\n臨時文件: ${results.tempFiles} 個`);
+          await loadMaintenanceStatus();
+        } else {
+          throw new Error('清理失敗');
+        }
+      } catch (error) {
+        console.error('清理垃圾失敗:', error);
+        alert('清理垃圾失敗: ' + error.message);
+      }
+    }
+
+    // 系統健康檢查
+    async function checkSystemHealth() {
+      try {
+        const response = await fetch(`${API_BASE}/api/maintenance/health`);
+        const data = await response.json();
+
+        let message = `系統健康檢查\n\n`;
+        message += `狀態: ${data.status}\n\n`;
+        
+        if (data.metrics) {
+          message += `內存使用: ${data.metrics.memory?.heapUsed || 0} MB\n`;
+          message += `策略運行: ${data.metrics.strategy?.isRunning ? '是' : '否'}\n`;
+          message += `風控等級: ${data.metrics.risk?.careLevel || '-'}\n`;
+          message += `日誌大小: ${data.metrics.logSize || 0} MB\n\n`;
+        }
+
+        if (data.issues && data.issues.length > 0) {
+          message += `\n⚠️ 發現 ${data.issues.length} 個問題:\n`;
+          data.issues.forEach((issue, index) => {
+            message += `${index + 1}. [${issue.level}] ${issue.message}\n`;
+          });
+        } else {
+          message += `✅ 未發現問題`;
+        }
+
+        alert(message);
+        await loadMaintenanceStatus();
+      } catch (error) {
+        console.error('健康檢查失敗:', error);
+        alert('健康檢查失敗: ' + error.message);
+      }
+    }
+  </script>
+</body>
+</html>

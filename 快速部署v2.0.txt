@@ -1,0 +1,223 @@
+==========================================
+AEGIS v2.0 快速部署指南
+==========================================
+
+前置条件：
+  ✓ 本地测试3天通过
+  ✓ 所有功能正常
+  ✓ 无报错和异常
+
+==========================================
+【本地操作】在 PowerShell 中执行
+==========================================
+
+# 1. 进入项目目录
+cd c:\Users\wangping\Desktop\策略终极版
+
+# 2. 打包代码
+tar -czf aegis-v2.0-complete.tar.gz src/ package.json
+
+# 注意：不要打包 .env 文件（服务器上已有）
+
+# 3. 上传到服务器
+scp -i "C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem" aegis-v2.0-complete.tar.gz ubuntu@57.180.58.2:/home/ubuntu/
+
+==========================================
+【服务器操作】SSH到服务器后执行
+==========================================
+
+# 1. SSH连接
+ssh -i "C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem" ubuntu@57.180.58.2
+
+# 2. 停止旧版本
+cd /home/ubuntu/aegis-quant
+pm2 stop aegis-quant
+
+# 3. 备份旧版本
+tar -czf ~/backups/backup-v1.1-$(date +%Y%m%d-%H%M).tar.gz ./*
+
+# 4. 解压新代码
+cd /home/ubuntu
+tar -xzf aegis-v2.0-complete.tar.gz -C aegis-quant/
+
+# 5. 进入目录
+cd aegis-quant
+
+# 6. 检查.env文件
+cat .env | grep -E "BINANCE_API_KEY|AUTO_TRADING_ENABLED"
+
+# 确保：
+#   BINANCE_API_KEY=你的真实API Key
+#   BINANCE_API_SECRET=你的真实Secret
+#   AUTO_TRADING_ENABLED=true
+
+# 7. 安装依赖（如果需要）
+npm install
+
+# 8. 检查Node.js支持--expose-gc
+node --expose-gc --version
+
+# 9. 更新PM2启动脚本（启用GC）
+pm2 delete aegis-quant
+pm2 start src/backend/index.js --name aegis-quant --node-args="--expose-gc"
+
+# 10. 查看启动日志
+pm2 logs aegis-quant --lines 100
+
+==========================================
+【验证部署】检查所有新模块
+==========================================
+
+# 1. 检查进程状态
+pm2 status
+
+# 应该看到：
+#   aegis-quant │ online │ ...
+
+# 2. 检查新模块启动
+grep "超級熔斷系統啟動" logs/combined.log
+grep "交易歷史數據庫" logs/combined.log
+grep "內存清理系統啟動" logs/combined.log
+grep "健康檢查系統啟動" logs/combined.log
+grep "自動備份系統啟動" logs/combined.log
+grep "資金水位線保護啟動" logs/combined.log
+grep "倉位監控系統啟動" logs/combined.log
+
+# 应该看到所有新模块启动日志
+
+# 3. 检查系统状态（5分钟后）
+pm2 logs aegis-quant | tail -30
+
+# 应该看到：
+#   ========== 系統狀態 ==========
+#   淨值: xxx USDT
+#   Care Level: GREEN
+#   熔斷級別: 0/5
+#   水位線: SAFE
+#   ...
+
+# 4. 检查Dashboard
+访问: http://57.180.58.2
+
+# 应该看到：
+#   - 数据正常显示
+#   - 无报错
+#   - 策略运行中
+
+# 5. 检查内存（1小时后）
+pm2 monit
+
+# 查看内存使用率
+# 应该稳定在合理范围（<500MB）
+
+==========================================
+【监控要点】部署后24小时内
+==========================================
+
+1小时后：
+  ✓ 内存清理执行（查看日志）
+  ✓ 健康检查通过
+  ✓ 无API错误
+  ✓ 策略正常运行
+
+6小时后：
+  ✓ 系统稳定运行
+  ✓ 无熔断触发
+  ✓ 备份创建成功
+  ✓ 水位线正常
+
+24小时后：
+  ✓ AI日报生成（晚上8点）
+  ✓ 每日备份创建
+  ✓ 所有功能正常
+  ✓ 无异常告警
+
+==========================================
+【如果出现问题】快速回滚
+==========================================
+
+# 1. 停止新版本
+pm2 stop aegis-quant
+
+# 2. 删除新代码
+cd /home/ubuntu/aegis-quant
+rm -rf src/
+
+# 3. 恢复备份
+tar -xzf ~/backups/backup-v1.1-最新日期.tar.gz
+
+# 4. 重启旧版本
+pm2 restart aegis-quant
+
+# 5. 验证
+pm2 logs aegis-quant
+
+==========================================
+【常用命令】
+==========================================
+
+# 查看实时日志
+pm2 logs aegis-quant
+
+# 查看系统状态
+pm2 status
+pm2 monit
+
+# 重启系统
+pm2 restart aegis-quant
+
+# 停止系统
+pm2 stop aegis-quant
+
+# 查看最近日志
+tail -100 logs/combined.log
+
+# 查看错误日志
+tail -100 logs/error.log
+
+# 检查熔断状态
+grep "熔斷" logs/combined.log
+
+# 检查内存清理
+grep "內存清理" logs/combined.log
+
+# 检查备份
+ls -lh backups/
+
+==========================================
+【紧急情况】
+==========================================
+
+如果系统出现重大问题：
+
+1. 立即停止
+   pm2 stop aegis-quant
+
+2. 查看错误
+   tail -200 logs/error.log
+
+3. 检查持仓
+   # 登录币安检查持仓和挂单
+
+4. 如需平仓
+   # 在币安手动平仓
+
+5. 联系技术支持
+   # 提供错误日志
+
+==========================================
+【成功标志】
+==========================================
+
+✅ 进程：online状态
+✅ 日志：无error
+✅ 熔断：0级
+✅ 水位线：SAFE
+✅ 内存：<500MB
+✅ Dashboard：正常显示
+✅ 策略：正常运行
+✅ AI：成本可控
+
+==========================================
+
+准备好了吗？开始测试和部署！🚀

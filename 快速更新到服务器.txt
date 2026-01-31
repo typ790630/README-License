@@ -1,0 +1,111 @@
+═══════════════════════════════════════════════════════════
+  🛡️ 策略安全优化 - 快速更新到服务器
+═══════════════════════════════════════════════════════════
+
+⏱️  预计时间：3-5 分钟
+📦 只更新 1 个文件：MatrixStrategyV3.js
+
+---
+
+📋 第一步：本地打包（在 PowerShell 中执行）
+═══════════════════════════════════════════════════════════
+
+cd "C:\Users\wangping\Desktop\策略终极版"
+
+tar -czf strategy-update.tar.gz src/backend/core/strategy/MatrixStrategyV3.js
+
+---
+
+📤 第二步：上传到服务器
+═══════════════════════════════════════════════════════════
+
+scp -i "C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem" strategy-update.tar.gz ubuntu@57.180.58.2:~/
+
+---
+
+🔌 第三步：连接服务器
+═══════════════════════════════════════════════════════════
+
+ssh -i "C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem" ubuntu@57.180.58.2
+
+---
+
+🔄 第四步：在服务器上更新并重启（复制全部，一次执行）
+═══════════════════════════════════════════════════════════
+
+cd ~/aegis && tar -xzf ~/strategy-update.tar.gz && pm2 restart aegis-quant && sleep 3 && pm2 logs aegis-quant --lines 50 | grep -E "策略|Sniper|倉位|下單"
+
+---
+
+✅ 验证步骤
+═══════════════════════════════════════════════════════════
+
+1. 查看系统状态：
+pm2 status
+
+2. 查看实时日志（观察新的保护日志）：
+pm2 logs aegis-quant --lines 100
+
+3. 搜索关键词，确认新保护生效：
+pm2 logs aegis-quant --lines 500 | grep -E "已有持倉|倉位數量已達上限|Sniper 信號觸發，準備下單"
+
+4. 打开 Dashboard 确认正常运行：
+http://57.180.58.2
+
+---
+
+📊 预期看到的新日志格式
+═══════════════════════════════════════════════════════════
+
+【仓位方向检查】
+⚠️  已有持倉，跳過 Sniper 信號 {
+  existingSide: 'long',
+  contracts: 0.05,
+  unrealizedPnl: 15.23
+}
+
+【总仓位限制】
+⚠️  倉位數量已達上限，等待平倉 {
+  currentPositions: 2,
+  maxAllowed: 2,
+  ...
+}
+
+【增强交易日志】
+🔥 Sniper 信號觸發，準備下單 {
+  side: 'buy',
+  orderValue: '4750.00 USDT',
+  accountEquity: '2000.00 USDT',
+  ...
+}
+
+✅ Sniper 下單成功 {
+  orderId: '123456789',
+  filledPrice: 95005.5
+}
+
+---
+
+⚠️  注意事项
+═══════════════════════════════════════════════════════════
+
+1. 更新过程中系统会短暂重启（约 3 秒）
+2. 现有持仓不受影响
+3. 更新后策略会立即应用新的保护规则
+4. 建议在非交易高峰期更新（如整点时刻避开）
+
+---
+
+🔙 如需回滚
+═══════════════════════════════════════════════════════════
+
+服务器上保留了备份，在服务器执行：
+
+cd ~/aegis
+pm2 stop aegis-quant
+cp -r ~/aegis_backup_$(date +%Y%m%d)/* .
+pm2 restart aegis-quant
+
+---
+
+完成后，请在 Telegram 查看系统通知，确认策略正常运行！

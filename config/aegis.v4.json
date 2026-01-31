@@ -1,0 +1,48 @@
+{
+  "version": "4.0.0",
+  "enabled": true,
+  "mode": "shadow",
+  "regime": {
+    "lookback": 100,
+    "indicators": {
+      "adx_threshold": 25,
+      "atr_multiplier": 2.0,
+      "volume_zscore_threshold": 2.0
+    },
+    "update_interval_ms": 60000,
+    "blacklist": ["BTCUSDT", "ETHUSDT", "BTC/USDT:USDT", "ETH/USDT:USDT"]
+  },
+  "orchestrator": {
+    "cooldown_ms": 3600000,
+    "default_strategy": "TREND",
+    "strategies": ["TREND", "GRID", "SNIPER", "HEDGE", "CASHFLOW"],
+    "parallel_mode": false
+  },
+  "risk": {
+    "max_drawdown_limit": 0.15,
+    "risk_budget_ratio": 0.01,
+    "leverage_cap": 3,
+    "daily_loss_limit": 0.03
+  },
+  "evolution": {
+    "enabled": false,
+    "interval_days": 7,
+    "candidates_count": 5,
+    "mode": "shadow"
+  },
+  "execution": {
+    "max_slippage_pct": 0.005,
+    "iceberg_min_size": 1000,
+    "retry_limit": 3
+  },
+  "self_heal": {
+    "interval_ms": 300000,
+    "api_timeout_ms": 5000,
+    "auto_restart_enabled": true,
+    "auto_sync_positions": false
+  },
+  "storage": {
+    "event_log_path": "data/events_v4.jsonl",
+    "state_path": "data/bot_state_v4.json"
+  }
+}

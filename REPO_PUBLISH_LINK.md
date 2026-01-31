@@ -1,0 +1,33 @@
+# 仓库发布与链接（请按此生成远程链接）
+
+本项目当前已完成本地提交，但尚未配置远程仓库地址（remote）。
+
+## 1) 你创建远程仓库后，把链接填到这里
+
+- 远程仓库平台：GitHub / Gitee / GitLab（任选）
+- 远程仓库地址（HTTPS 或 SSH）：
+  - origin = `<在此粘贴你的仓库URL>`
+
+## 2) 推送命令（Windows PowerShell）
+
+在项目根目录执行：
+
+```bash
+git remote add origin <你的仓库URL>
+git push -u origin master
+```
+
+如果你已经加过 origin：
+
+```bash
+git remote set-url origin <你的仓库URL>
+git push -u origin master
+```
+
+## 3) 推送完成后你会得到的链接
+
+- 仓库主页：`<你的仓库URL>`
+- 文档入口建议：
+  - `开发文档与功能说明.md`
+  - `ARCHITECTURE.md`
+

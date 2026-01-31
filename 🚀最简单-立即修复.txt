@@ -1,0 +1,67 @@
+========================================
+🚀 最简单的修复方法
+========================================
+
+【方法 1：最简单】✨✨✨
+双击运行：启动修复.bat
+
+这个文件会自动调用 PowerShell 脚本
+
+
+【方法 2：直接运行批处理】✨✨
+双击运行：⚡一键修复.bat
+
+输入 Y 确认即可
+
+
+【方法 3：手动打开 PowerShell】✨
+1. 按 Win+X 键
+2. 选择 "Windows PowerShell" 或 "终端"
+3. 输入以下命令：
+
+cd "C:\Users\wangping\Desktop\策略终极版"
+.\⚡一键修复.ps1
+
+
+【方法 4：完全手动】⭐
+如果上面都不行，打开 PowerShell 或 CMD，逐条执行：
+
+1. 进入目录
+cd "C:\Users\wangping\Desktop\策略终极版"
+
+2. 停止系统
+ssh -i "C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem" ubuntu@57.180.58.2 "pm2 stop aegis-quant"
+
+3. 备份
+ssh -i "C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem" ubuntu@57.180.58.2 "cd /home/ubuntu/aegis && cp src/backend/core/exchange/BinanceClient.js src/backend/core/exchange/BinanceClient.js.backup"
+
+4. 上传文件
+scp -i "C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem" src\backend\core\exchange\BinanceClient.js ubuntu@57.180.58.2:/home/ubuntu/aegis/src/backend/core/exchange/BinanceClient.js
+
+5. 重启
+ssh -i "C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem" ubuntu@57.180.58.2 "cd /home/ubuntu/aegis && pm2 restart aegis-quant"
+
+6. 查看日志（等3秒）
+ssh -i "C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem" ubuntu@57.180.58.2 "pm2 logs aegis-quant --lines 30"
+
+
+========================================
+推荐顺序
+========================================
+
+最简单 → 最可靠：
+
+1. 启动修复.bat（双击）
+2. ⚡一键修复.bat（双击）
+3. 手动 PowerShell
+4. 完全手动命令
+
+
+========================================
+预计时间
+========================================
+
+任何方法都是：1-2 分钟
+
+
+现在就试试吧！🚀

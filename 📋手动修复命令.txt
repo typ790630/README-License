@@ -1,0 +1,75 @@
+========================================
+手动修复命令（如果批处理失败）
+========================================
+
+如果批处理文件无法运行，请按顺序复制这些命令到 CMD 或 PowerShell：
+
+1. 停止系统
+-----------------------------------
+ssh -i "C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem" ubuntu@57.180.58.2 "pm2 stop aegis-quant"
+
+
+2. 备份当前版本
+-----------------------------------
+ssh -i "C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem" ubuntu@57.180.58.2 "cd /home/ubuntu/aegis && cp src/backend/core/exchange/BinanceClient.js src/backend/core/exchange/BinanceClient.js.backup"
+
+
+3. 上传修复后的文件
+-----------------------------------
+scp -i "C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem" src\backend\core\exchange\BinanceClient.js ubuntu@57.180.58.2:/home/ubuntu/aegis/src/backend/core/exchange/BinanceClient.js
+
+
+4. 重启系统
+-----------------------------------
+ssh -i "C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem" ubuntu@57.180.58.2 "cd /home/ubuntu/aegis && pm2 restart aegis-quant"
+
+
+5. 查看日志（等待3秒后执行）
+-----------------------------------
+ssh -i "C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem" ubuntu@57.180.58.2 "pm2 logs aegis-quant --lines 30"
+
+
+========================================
+预期结果
+========================================
+
+修复前：
+  ❌ 下網格訂單失敗 {"error":"this.binance.getOpenOrders is not a function"}
+
+修复后：
+  ✅ 網格訂單已下 {"side":"buy","price":"95234.50","orderId":"123456"}
+
+
+========================================
+如何验证修复成功？
+========================================
+
+查看日志中是否有：
+1. ✅ 没有 "getOpenOrders is not a function" 错误
+2. ✅ 出现 "網格訂單已下" 或 "Grid order placed"
+3. ✅ 订单数量 activeOrders > 0
+
+
+========================================
+如果还是失败？
+========================================
+
+可能的原因：
+1. SSH 密钥路径不对
+   - 检查：C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem
+   - 确认文件存在
+
+2. 服务器连接失败
+   - 检查网络连接
+   - ping 57.180.58.2
+
+3. 文件路径不对
+   - 确认本地路径：src\backend\core\exchange\BinanceClient.js
+   - 确认服务器路径：/home/ubuntu/aegis/
+
+
+========================================
+紧急回滚（如果修复后出问题）
+========================================
+
+ssh -i "C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem" ubuntu@57.180.58.2 "cd /home/ubuntu/aegis && cp src/backend/core/exchange/BinanceClient.js.backup src/backend/core/exchange/BinanceClient.js && pm2 restart aegis-quant"

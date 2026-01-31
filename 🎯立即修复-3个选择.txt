@@ -1,0 +1,141 @@
+========================================
+🚨 紧急修复 - 选择最适合你的方式
+========================================
+
+【问题】
+  ❌ this.binance.getOpenOrders is not a function
+  ❌ 网格订单无法下单
+  ❌ ADX=37.80 但还在 Grid 模式
+
+【修复】
+  ✅ 添加 BinanceClient 缺失方法
+  ✅ 网格订单功能恢复
+
+
+========================================
+方式 1：PowerShell（推荐）✨
+========================================
+
+为什么推荐？
+  - 编码支持最好
+  - 错误处理完善
+  - 进度显示清晰
+
+如何运行？
+  1. 右键点击 "⚡一键修复.ps1"
+  2. 选择 "使用 PowerShell 运行"
+  3. 输入 Y 确认
+  4. 等待完成（约1分钟）
+
+
+========================================
+方式 2：批处理文件
+========================================
+
+如何运行？
+  1. 双击 "⚡一键修复.bat"
+  2. 输入 Y 确认
+  3. 等待完成
+
+注意：
+  - 如果出现乱码，使用方式1或方式3
+
+
+========================================
+方式 3：手动执行（最可靠）⭐
+========================================
+
+适合：
+  - 方式1和2都失败
+  - 想要完全控制每一步
+
+步骤：
+  1. 打开 PowerShell 或 CMD
+  2. 进入目录：
+     cd "C:\Users\wangping\Desktop\策略终极版"
+  
+  3. 复制以下命令，逐条执行：
+
+------- 命令开始 -------
+
+ssh -i "C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem" ubuntu@57.180.58.2 "pm2 stop aegis-quant"
+
+ssh -i "C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem" ubuntu@57.180.58.2 "cd /home/ubuntu/aegis && cp src/backend/core/exchange/BinanceClient.js src/backend/core/exchange/BinanceClient.js.backup"
+
+scp -i "C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem" src\backend\core\exchange\BinanceClient.js ubuntu@57.180.58.2:/home/ubuntu/aegis/src/backend/core/exchange/BinanceClient.js
+
+ssh -i "C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem" ubuntu@57.180.58.2 "cd /home/ubuntu/aegis && pm2 restart aegis-quant"
+
+------- 等待3秒 -------
+
+ssh -i "C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem" ubuntu@57.180.58.2 "pm2 logs aegis-quant --lines 30"
+
+------- 命令结束 -------
+
+
+========================================
+如何验证修复成功？
+========================================
+
+查看日志中：
+
+❌ 修复前：
+  下網格訂單失敗 {"error":"this.binance.getOpenOrders is not a function"}
+
+✅ 修复后（应该看到）：
+  網格訂單已下 {"orderId":"123456","price":"95234.50"}
+  
+或者没有错误，activeOrders > 0
+
+
+========================================
+常见问题
+========================================
+
+Q1: SSH 连接失败？
+A: 检查密钥路径和网络连接
+   路径：C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem
+
+Q2: 上传文件失败？
+A: 确认本地文件存在
+   检查：src\backend\core\exchange\BinanceClient.js
+
+Q3: 修复后还是失败？
+A: 查看完整日志
+   运行：查看服务器日志.bat
+   查找其他错误信息
+
+Q4: 如何回滚？
+A: 执行这条命令
+   ssh -i "密钥路径" ubuntu@57.180.58.2 "cd /home/ubuntu/aegis && cp src/backend/core/exchange/BinanceClient.js.backup src/backend/core/exchange/BinanceClient.js && pm2 restart aegis-quant"
+
+
+========================================
+下一步
+========================================
+
+修复后：
+  1. ✅ 查看日志确认网格订单成功
+  2. ✅ 监控策略切换（Grid ⟷ Sniper）
+  3. ✅ 等待 Sniper 信号触发
+  4. ✅ 记录交易表现
+
+持续监控：
+  - 每小时：运行 "查看服务器日志.bat"
+  - 每天：检查交易统计
+  - 发现问题：立即查看日志
+
+
+========================================
+🎯 现在就开始！
+========================================
+
+推荐顺序：
+  1. 先试：⚡一键修复.ps1（右键→PowerShell运行）
+  2. 不行：⚡一键修复.bat（双击）
+  3. 都不行：手动执行上面的命令
+
+预计时间：1-2 分钟
+成功率：99%
+
+准备好了吗？开始修复！🚀

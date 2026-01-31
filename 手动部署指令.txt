@@ -1,0 +1,85 @@
+==========================================
+手动部署指令 - 逐步复制粘贴
+==========================================
+
+如果自动脚本都失败，请在PowerShell中逐条执行：
+
+==========================================
+第1步：进入项目目录
+==========================================
+
+cd "C:\Users\wangping\Desktop\策略终极版"
+
+
+==========================================
+第2步：定义变量（便于后续使用）
+==========================================
+
+$key = "C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem"
+$server = "ubuntu@57.180.58.2"
+
+
+==========================================
+第3步：上传文件到临时目录
+==========================================
+
+scp -i $key src\backend\core\exchange\BinanceClient.js ${server}:/tmp/
+
+scp -i $key src\backend\core\strategy\MatrixStrategyV3.js ${server}:/tmp/
+
+scp -i $key src\config\index.js ${server}:/tmp/
+
+
+==========================================
+第4步：在服务器上部署
+==========================================
+
+ssh -i $key $server "pm2 stop aegis-quant"
+
+ssh -i $key $server "cp /tmp/BinanceClient.js /home/ubuntu/aegis/src/backend/core/exchange/"
+
+ssh -i $key $server "cp /tmp/MatrixStrategyV3.js /home/ubuntu/aegis/src/backend/core/strategy/"
+
+ssh -i $key $server "cp /tmp/index.js /home/ubuntu/aegis/src/config/"
+
+ssh -i $key $server "pm2 restart aegis-quant"
+
+
+==========================================
+第5步：等待40秒后查看日志
+==========================================
+
+Start-Sleep -Seconds 40
+
+ssh -i $key $server "pm2 logs aegis-quant --lines 60 --nostream"
+
+
+==========================================
+第6步：检查是否成功
+==========================================
+
+查找日志中的关键词：
+
+✅ 成功标志：
+   - "杠杆设置完成"
+   - "leverage: 3x"
+   - "網格訂單批次下單完成"
+   - "placed: 20"
+
+❌ 失败标志：
+   - "SyntaxError"
+   - "Order's notional must be no smaller than 100"
+
+
+==========================================
+如果失败：验证文件是否更新
+==========================================
+
+ssh -i $key $server "grep -c 'const minBTCAmount' /home/ubuntu/aegis/src/backend/core/strategy/MatrixStrategyV3.js"
+
+应该显示：1
+
+如果显示 2 或更多，说明文件没有正确更新！
+
+
+==========================================

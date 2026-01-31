@@ -1,0 +1,207 @@
+╔════════════════════════════════════════════════════════════╗
+║                                                            ║
+║          🚀 AEGIS 部署命令 - 直接复制执行                 ║
+║                                                            ║
+║          服务器: 57.180.58.2 (东京)                       ║
+║          持仓状态: ✅ 已清理（0仓0单）                    ║
+║                                                            ║
+╚════════════════════════════════════════════════════════════╝
+
+⚡ 最简单的方法：逐条复制命令执行
+
+════════════════════════════════════════════════════════════
+  第 1 步：连接服务器并清理旧程序
+════════════════════════════════════════════════════════════
+
+复制下面这条命令，在PowerShell中执行：
+
+ssh -i "C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem" ubuntu@57.180.58.2
+
+连接后，复制下面的命令逐条执行：
+
+pm2 stop all
+pm2 delete all
+pkill -f node
+mkdir -p ~/aegis.backup
+if [ -d ~/aegis ]; then mv ~/aegis ~/aegis.backup/aegis-$(date +%Y%m%d-%H%M%S); fi
+mkdir -p ~/aegis
+exit
+
+════════════════════════════════════════════════════════════
+  第 2 步：打包和上传代码
+════════════════════════════════════════════════════════════
+
+在项目目录的PowerShell中，逐条执行：
+
+# 2.1 打包代码（需要Git Bash或WSL）
+wsl tar -czf aegis.tar.gz src dashboard package.json package-lock.json .env *.js
+
+# 如果没有WSL，跳过打包，直接在下一步用scp命令
+
+# 2.2 上传到服务器
+scp -i "C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem" aegis.tar.gz ubuntu@57.180.58.2:/tmp/
+
+════════════════════════════════════════════════════════════
+  第 3 步：在服务器上部署
+════════════════════════════════════════════════════════════
+
+再次连接服务器：
+
+ssh -i "C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem" ubuntu@57.180.58.2
+
+连接后，复制下面的全部命令，一次性粘贴执行：
+
+cd ~/aegis
+tar -xzf /tmp/aegis.tar.gz
+rm /tmp/aegis.tar.gz
+
+# 检查Node.js
+if ! command -v node &> /dev/null; then
+    curl -fsSL https://deb.nodesource.com/setup_18.x | sudo -E bash -
+    sudo apt-get install -y nodejs
+fi
+
+# 检查PM2
+if ! command -v pm2 &> /dev/null; then
+    sudo npm install -g pm2
+fi
+
+# 安装依赖
+npm install --production
+
+# 创建PM2配置
+cat > ecosystem.config.js << 'EOF'
+module.exports = {
+  apps: [{
+    name: 'aegis-quant',
+    script: 'src/index.js',
+    instances: 1,
+    autorestart: true,
+    watch: false,
+    max_memory_restart: '1G',
+    env: {
+      NODE_ENV: 'production'
+    },
+    error_file: './logs/pm2-error.log',
+    out_file: './logs/pm2-out.log',
+    log_date_format: 'YYYY-MM-DD HH:mm:ss Z'
+  }]
+};
+EOF
+
+# 创建日志目录
+mkdir -p logs
+
+# 启动系统
+pm2 start ecosystem.config.js
+pm2 save
+
+# 显示状态
+pm2 status
+pm2 logs aegis-quant --lines 20
+
+════════════════════════════════════════════════════════════
+  第 4 步：验证部署
+════════════════════════════════════════════════════════════
+
+1. 查看PM2状态（在服务器上）
+   pm2 status
+   
+   应该显示: aegis-quant | online
+
+2. 查看日志（在服务器上）
+   pm2 logs aegis-quant
+   
+   应该看到:
+   [SYSTEM] ✅ AEGIS 量化系統運行中
+   [EXCHANGE] 🔴 實盤模式 - 真實資金運行
+
+3. 检查Telegram
+   应该收到启动消息
+
+4. 访问Dashboard
+   http://57.180.58.2
+   
+   应该显示: 余额 2090 USDT
+
+════════════════════════════════════════════════════════════
+  第 5 步：配置AWS安全组
+════════════════════════════════════════════════════════════
+
+必须配置，否则无法访问Dashboard和API！
+
+1. 登录AWS控制台
+2. EC2 → 安全组
+3. 选择你的实例安全组
+4. 入站规则 → 编辑
+5. 添加3个规则：
+   - 类型: SSH, 端口: 22, 来源: 0.0.0.0/0
+   - 类型: HTTP, 端口: 80, 来源: 0.0.0.0/0
+   - 类型: 自定义TCP, 端口: 3001, 来源: 0.0.0.0/0
+6. 保存
+
+════════════════════════════════════════════════════════════
+  常用命令
+════════════════════════════════════════════════════════════
+
+连接服务器:
+ssh -i "C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem" ubuntu@57.180.58.2
+
+或双击: 连接服务器.bat
+
+连接后:
+pm2 status              - 查看状态
+pm2 logs aegis-quant    - 查看日志
+pm2 stop aegis-quant    - 停止系统
+pm2 restart aegis-quant - 重启系统
+pm2 monit               - 资源监控
+
+查看系统日志:
+tail -f ~/aegis/logs/combined.log
+
+════════════════════════════════════════════════════════════
+  故障排查
+════════════════════════════════════════════════════════════
+
+如果Dashboard无法访问:
+1. 检查PM2状态: pm2 status
+2. 检查日志: pm2 logs aegis-quant --err
+3. 检查端口: netstat -tlnp | grep 80
+4. 检查AWS安全组端口配置
+
+如果系统报错:
+1. 查看错误日志: pm2 logs aegis-quant --err
+2. 查看系统日志: tail -100 ~/aegis/logs/error.log
+3. 重启系统: pm2 restart aegis-quant
+
+════════════════════════════════════════════════════════════
+
+⚠️  如果第2步打包失败（没有WSL或Git Bash）
+
+════════════════════════════════════════════════════════════
+
+使用这个简化方法：
+
+1. 直接用scp上传整个目录（不打包）
+   
+在PowerShell中执行：
+
+scp -i "C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem" -r src ubuntu@57.180.58.2:~/aegis/
+
+scp -i "C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem" -r dashboard ubuntu@57.180.58.2:~/aegis/
+
+scp -i "C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem" package.json ubuntu@57.180.58.2:~/aegis/
+
+scp -i "C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem" .env ubuntu@57.180.58.2:~/aegis/
+
+scp -i "C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem" *.js ubuntu@57.180.58.2:~/aegis/
+
+然后继续第3步
+
+════════════════════════════════════════════════════════════
+
+AEGIS 部署命令集 - 复制执行即可！
+
+祝部署顺利！🚀
+
+════════════════════════════════════════════════════════════

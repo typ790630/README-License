@@ -1,0 +1,87 @@
+═══════════════════════════════════════════════════════════
+  🔥 紧急修复 - 解决 Binance API 429 限流问题
+═══════════════════════════════════════════════════════════
+
+⏱️  预计时间：3 分钟
+📦 修改文件：3 个（DoctorGuardian、SystemMaintenance、index）
+
+---
+
+📋 步骤 1：本地打包（PowerShell）
+═══════════════════════════════════════════════════════════
+
+cd "C:\Users\wangping\Desktop\策略终极版"
+
+tar -czf api-fix.tar.gz src/backend/core/risk/DoctorGuardian.js src/backend/core/maintenance/SystemMaintenance.js src/backend/index.js
+
+---
+
+📤 步骤 2：上传到服务器
+═══════════════════════════════════════════════════════════
+
+scp -i "C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem" api-fix.tar.gz ubuntu@57.180.58.2:~/
+
+---
+
+🔄 步骤 3：在服务器上部署（SSH - 一行命令）
+═══════════════════════════════════════════════════════════
+
+cd ~/aegis && tar -xzf ~/api-fix.tar.gz && pm2 restart aegis-quant && sleep 5 && pm2 logs aegis-quant --lines 30
+
+---
+
+✅ 步骤 4：验证修复（2分钟后执行）
+═══════════════════════════════════════════════════════════
+
+# 查看是否还有 429 错误
+pm2 logs aegis-quant --lines 100 | grep "429"
+
+# 如果没有输出，说明问题已解决！
+
+# 查看策略运行状态
+pm2 logs aegis-quant --lines 50 | grep -E "市場狀態|策略運行|Care Level"
+
+---
+
+📊 修改详情
+═══════════════════════════════════════════════════════════
+
+1. Doctor Guardian 监控间隔：1秒 → 60秒
+   - API调用减少 60倍
+   - 风控功能保留（间隔虽长，但仍有效）
+
+2. System Maintenance 健康检查：30分钟 → 2小时
+   - API调用减少 4倍
+   - 延迟5分钟启动（避免启动时冲突）
+
+3. External Position Manager：暂时禁用
+   - 完全消除该模块的API调用
+   - 不影响核心交易功能
+
+总效果：API调用从 ~60次/分钟 降至 ~8次/分钟
+
+---
+
+⚠️  预期结果
+═══════════════════════════════════════════════════════════
+
+✅ 429 错误应该完全消失
+✅ 策略继续正常运行
+✅ 风控保护仍然有效（只是检查频率降低）
+✅ Telegram 通知正常
+✅ Dashboard 可以正常访问（但不要长时间打开）
+
+---
+
+🔙 如需回滚
+═══════════════════════════════════════════════════════════
+
+# 恢复到之前的备份
+cd ~/aegis
+pm2 stop aegis-quant
+cp -r ~/aegis_backup_20260118/* .
+pm2 restart aegis-quant
+
+---
+
+完成后，等待 2 分钟观察日志，确认没有 429 错误！

@@ -1,0 +1,173 @@
+==========================================
+📝 服务器常用命令速查表
+==========================================
+
+【快捷脚本】（双击运行）
+----------------------------------------
+1. 连接服务器.bat           → 直接SSH登录
+2. 查看服务器日志.bat       → 实时查看日志
+3. 查看服务器状态.bat       → 查看系统状态
+
+【SSH 连接命令】
+----------------------------------------
+ssh -i "C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem" ubuntu@57.180.58.2
+
+【服务器信息】
+----------------------------------------
+IP地址：57.180.58.2
+用户名：ubuntu
+密钥文件：C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem
+项目目录：/home/ubuntu/aegis-quant
+
+==========================================
+【常用操作命令】（连接服务器后执行）
+==========================================
+
+1. 查看进程状态
+   pm2 status
+
+2. 查看实时日志
+   pm2 logs aegis-quant
+
+3. 查看最近日志
+   pm2 logs aegis-quant --lines 100 --nostream
+
+4. 重启系统
+   cd /home/ubuntu/aegis-quant
+   pm2 restart aegis-quant
+
+5. 停止系统
+   pm2 stop aegis-quant
+
+6. 启动系统
+   pm2 start aegis-quant
+
+7. 查看配置
+   cd /home/ubuntu/aegis-quant
+   cat .env | grep -E "AUTO_TRADING|TESTNET|ADX"
+
+8. 检查策略运行
+   pm2 logs aegis-quant | grep -E "Sniper|Grid|暴跌|市場狀態"
+
+9. 查看系统资源
+   pm2 monit
+
+10. 查看账户信息
+    tail -50 ~/.pm2/logs/aegis-quant-out.log | grep "淨值"
+
+==========================================
+【紧急操作】
+==========================================
+
+1. 紧急停止交易
+   pm2 stop aegis-quant
+
+2. 修改为仅观察模式
+   cd /home/ubuntu/aegis-quant
+   nano .env
+   # 改为：AUTO_TRADING_ENABLED=false
+   pm2 restart aegis-quant
+
+3. 查看持仓
+   pm2 logs aegis-quant --lines 100 | grep "持倉"
+
+4. 查看最近交易
+   pm2 logs aegis-quant --lines 200 | grep "下單成功"
+
+==========================================
+【部署暴跌狙击修复】
+==========================================
+
+1. 本地打包（在本地PowerShell执行）
+   cd "c:\Users\wangping\Desktop\策略终极版"
+   tar -czf aegis-sniper-fix.tar.gz src/backend/core/strategy/MatrixStrategyV3.js
+
+2. 上传到服务器
+   scp -i "C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem" aegis-sniper-fix.tar.gz ubuntu@57.180.58.2:/home/ubuntu/
+
+3. SSH到服务器
+   ssh -i "C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem" ubuntu@57.180.58.2
+
+4. 部署（在服务器上执行）
+   cd /home/ubuntu/aegis-quant
+   pm2 stop aegis-quant
+   cp src/backend/core/strategy/MatrixStrategyV3.js src/backend/core/strategy/MatrixStrategyV3.js.backup
+   cd /home/ubuntu
+   tar -xzf aegis-sniper-fix.tar.gz -C aegis-quant/
+   cd aegis-quant
+   pm2 restart aegis-quant
+   pm2 logs aegis-quant --lines 50
+
+==========================================
+【监控命令】
+==========================================
+
+1. 检查是否触发暴跌信号
+   pm2 logs aegis-quant | grep "檢測到暴跌"
+
+2. 检查止盈触发
+   pm2 logs aegis-quant | grep "觸發止盈"
+
+3. 检查市场状态
+   pm2 logs aegis-quant --lines 20 | grep "市場狀態"
+
+4. 检查 Sniper 信号
+   pm2 logs aegis-quant | grep -E "Sniper|SHARP"
+
+5. 检查系统错误
+   tail -100 ~/.pm2/logs/aegis-quant-error.log
+
+==========================================
+【性能监控】
+==========================================
+
+1. CPU/内存使用
+   pm2 monit
+
+2. 系统资源
+   htop
+
+3. 磁盘空间
+   df -h
+
+4. 日志大小
+   du -sh /home/ubuntu/aegis-quant/logs/*
+
+==========================================
+【备份相关】
+==========================================
+
+1. 查看备份
+   ls -lh /home/ubuntu/aegis-quant/backups/
+
+2. 创建手动备份
+   cd /home/ubuntu/aegis-quant
+   tar -czf ~/backups/manual-backup-$(date +%Y%m%d-%H%M).tar.gz ./*
+
+3. 恢复备份
+   cd /home/ubuntu/aegis-quant
+   pm2 stop aegis-quant
+   tar -xzf ~/backups/backup-文件名.tar.gz
+   pm2 restart aegis-quant
+
+==========================================
+【日志分析】
+==========================================
+
+1. 统计今日交易次数
+   pm2 logs aegis-quant --lines 1000 | grep "下單成功" | wc -l
+
+2. 查看盈亏情况
+   pm2 logs aegis-quant --lines 500 | grep -E "盈利|虧損"
+
+3. 查看Care Level变化
+   pm2 logs aegis-quant --lines 200 | grep "Care Level"
+
+4. 查看熔断状态
+   pm2 logs aegis-quant --lines 200 | grep "熔斷"
+
+==========================================
+
+保存时间：2026-01-19
+记得：先修复SSH密钥路径！
+==========================================

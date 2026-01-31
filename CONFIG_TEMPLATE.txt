@@ -1,0 +1,54 @@
+===========================================
+  AEGIS 配置文件模板 (.env)
+===========================================
+
+复制以下内容到 .env 文件中，并替换为你的真实值：
+
+-------------------------------------------
+
+# ========== 币安交易所 API ==========
+BINANCE_API_KEY=你的币安API_Key
+BINANCE_API_SECRET=你的币安API_Secret
+BINANCE_TESTNET=true
+
+# ========== OpenAI API ==========
+OPENAI_API_KEY=sk-proj-xxxxxxxxxxxxxxxxxxxxxx
+
+# ========== Telegram 通知 ==========
+TELEGRAM_BOT_TOKEN=1234567890:ABCdefGHIjklMNOpqrsTUVwxyz
+TELEGRAM_CHAT_ID=123456789
+
+# ========== 邮件服务 ==========
+EMAIL_SERVICE=gmail
+EMAIL_USER=your-email@gmail.com
+EMAIL_PASSWORD=your-app-specific-password
+EMAIL_TO=recipient@example.com
+
+# ========== 系统配置 ==========
+NODE_ENV=development
+PORT=3001
+DASHBOARD_PORT=3000
+
+-------------------------------------------
+
+配置说明：
+
+1. 币安 API：
+   - API Key 和 Secret
+   - 测试网设为 true（实盘改为 false）
+
+2. OpenAI API：
+   - 格式：sk-proj- 开头
+   - 从 https://platform.openai.com/api-keys 获取
+
+3. Telegram：
+   - Bot Token：从 @BotFather 获取
+   - Chat ID：从 @userinfobot 获取（纯数字）
+
+4. 邮件：
+   - Gmail：使用"应用专用密码"
+   - QQ邮箱：使用"授权码"
+
+配置完成后运行：npm run dev
+
+===========================================

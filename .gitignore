@@ -1,0 +1,47 @@
+# 環境變量
+.env
+.env.local
+.env.production
+
+# Trae / IDE 元数据
+.trae/
+
+# 依賴
+node_modules/
+package-lock.json
+
+# 日誌
+logs/
+*.log
+
+# 數據庫
+*.db
+*.sqlite
+data/
+
+# 臨時文件
+tmp/
+temp/
+.cache/
+
+# 系統文件
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# PM2
+.pm2/
+
+# 備份
+backups/
+*.backup
+
+# 敏感數據
+secrets/
+credentials/
+keys/

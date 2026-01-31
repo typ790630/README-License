@@ -1,0 +1,167 @@
+╔════════════════════════════════════════════════════════════╗
+║                                                            ║
+║     🚀 AEGIS 部署 - 复制粘贴这些命令即可                  ║
+║                                                            ║
+║     服务器: 57.180.58.2 (东京)                            ║
+║     状态: ✅ 持仓已清理（0仓0单）                         ║
+║                                                            ║
+╚════════════════════════════════════════════════════════════╝
+
+⚡ 最简单方法：分3个阶段，每个阶段复制1条命令
+
+════════════════════════════════════════════════════════════
+  🔴 阶段 1：连接服务器并清理旧程序（1分钟）
+════════════════════════════════════════════════════════════
+
+在PowerShell中复制执行这条命令：
+
+ssh -i "C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem" ubuntu@57.180.58.2
+
+连接成功后，你会看到 ubuntu@... 的提示符
+
+然后复制粘贴下面这整段命令（一次性粘贴）：
+
+pm2 stop all 2>/dev/null; pm2 delete all 2>/dev/null; pkill -f node 2>/dev/null; if [ -d ~/aegis ]; then mv ~/aegis ~/aegis.backup-$(date +%Y%m%d-%H%M%S); fi; mkdir -p ~/aegis; echo "✅ 旧程序已清理，准备接收新代码"; exit
+
+执行完后会自动退出SSH连接
+
+════════════════════════════════════════════════════════════
+  🟡 阶段 2：上传代码到服务器（3-5分钟）
+════════════════════════════════════════════════════════════
+
+回到PowerShell，逐条复制执行下面5条命令：
+
+命令 1（上传src目录）：
+scp -i "C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem" -r src ubuntu@57.180.58.2:~/aegis/
+
+命令 2（上传dashboard目录）：
+scp -i "C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem" -r dashboard ubuntu@57.180.58.2:~/aegis/
+
+命令 3（上传package.json）：
+scp -i "C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem" package.json ubuntu@57.180.58.2:~/aegis/
+
+命令 4（上传.env配置文件）：
+scp -i "C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem" .env ubuntu@57.180.58.2:~/aegis/
+
+命令 5（上传所有.js工具文件）：
+scp -i "C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem" *.js ubuntu@57.180.58.2:~/aegis/
+
+等待上传完成，看到类似：
+src/... 100% ...
+dashboard/... 100% ...
+package.json 100% ...
+
+════════════════════════════════════════════════════════════
+  🟢 阶段 3：在服务器上安装和启动（5-8分钟）
+════════════════════════════════════════════════════════════
+
+重新连接服务器：
+
+ssh -i "C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem" ubuntu@57.180.58.2
+
+连接后，复制粘贴下面这整段命令（一次性粘贴全部）：
+
+cd ~/aegis && if ! command -v node &> /dev/null; then curl -fsSL https://deb.nodesource.com/setup_18.x | sudo -E bash - && sudo apt-get install -y nodejs; fi && if ! command -v pm2 &> /dev/null; then sudo npm install -g pm2; fi && echo "✅ 环境检查完成: Node $(node --version), PM2 $(pm2 --version)" && npm install --production && echo "✅ 依赖安装完成" && cat > ecosystem.config.js << 'EOF'
+module.exports = {
+  apps: [{
+    name: 'aegis-quant',
+    script: 'src/index.js',
+    instances: 1,
+    autorestart: true,
+    watch: false,
+    max_memory_restart: '1G',
+    env: { NODE_ENV: 'production' },
+    error_file: './logs/pm2-error.log',
+    out_file: './logs/pm2-out.log',
+    log_date_format: 'YYYY-MM-DD HH:mm:ss Z'
+  }]
+};
+EOF
+mkdir -p logs && pm2 start ecosystem.config.js && pm2 save && echo "" && echo "✅ 系统已启动！" && echo "" && pm2 status && echo "" && echo "查看日志: pm2 logs aegis-quant"
+
+执行完成后，你会看到：
+
+✅ 系统已启动！
+
+┌─────┬──────────────┬─────────┐
+│ id  │ name         │ status  │
+├─────┼──────────────┼─────────┤
+│ 0   │ aegis-quant  │ online  │
+└─────┴──────────────┴─────────┘
+
+然后执行这条查看日志：
+
+pm2 logs aegis-quant --lines 30
+
+应该看到：
+[SYSTEM] ✅ AEGIS 量化系統運行中
+[EXCHANGE] 🔴 實盤模式 - 真實資金運行
+[EXCHANGE] ✅ Binance 連接成功
+
+════════════════════════════════════════════════════════════
+  ✅ 验证部署成功
+════════════════════════════════════════════════════════════
+
+1. Telegram
+   检查是否收到：
+   "🦅 AEGIS 量化系統已啟動
+    環境: 實盤
+    淨值: 2090.17 USDT"
+
+2. Dashboard
+   浏览器打开: http://57.180.58.2
+   
+   检查：
+   □ 显示余额 2090 USDT
+   □ Care Level 显示 GREEN
+   □ 页面实时更新
+
+3. 服务器日志（在SSH连接中）
+   pm2 logs aegis-quant
+   
+   按 Ctrl+C 停止查看
+
+════════════════════════════════════════════════════════════
+  ⚙️ 配置AWS安全组（必须做！）
+════════════════════════════════════════════════════════════
+
+否则无法访问Dashboard和API！
+
+1. AWS控制台 → EC2 → 安全组
+2. 选择你的实例的安全组  
+3. 入站规则 → 编辑 → 添加规则
+4. 添加3条：
+   规则1: SSH, TCP, 22, 0.0.0.0/0
+   规则2: HTTP, TCP, 80, 0.0.0.0/0
+   规则3: 自定义TCP, TCP, 3001, 0.0.0.0/0
+5. 保存规则
+
+════════════════════════════════════════════════════════════
+  📱 快捷工具
+════════════════════════════════════════════════════════════
+
+连接服务器:
+  双击"连接服务器.bat"
+
+常用命令:
+  pm2 status              - 状态
+  pm2 logs aegis-quant    - 日志
+  pm2 stop aegis-quant    - 停止
+  pm2 restart aegis-quant - 重启
+
+════════════════════════════════════════════════════════════
+
+💡 提示: 
+   - 阶段1-3 每个都要等命令执行完成
+   - 如果某条命令失败，告诉我具体错误
+   - 上传可能需要几分钟，请耐心等待
+
+════════════════════════════════════════════════════════════
+
+现在开始执行阶段1！
+
+复制这条命令到PowerShell：
+
+ssh -i "C:\Users\wangping\Desktop\服务器密钥\radrs-tokyo.pem" ubuntu@57.180.58.2
+
+════════════════════════════════════════════════════════════
